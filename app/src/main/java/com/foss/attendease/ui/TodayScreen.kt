@@ -788,10 +788,53 @@ fun TodayScreen(
                     color = SurfaceCard
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        val isLabSlot = sub?.type == SubjectType.PRACTICAL || sub?.name?.contains("Lab", ignoreCase = true) == true
+                        val displayHrs = if (isLabSlot) 2 else slot.weight
+                        val liveTag = remember(activeDate, slot.startTime, displayHrs, isDayHoliday) {
+                            if (isDayHoliday || activeDate != LocalDate.now()) null
+                            else runCatching {
+                                val rawStart = slot.startTime.substringBefore("-").substringBefore("–").trim()
+                                val parts = rawStart.split(":")
+                                val sh = parts[0].trim().toInt()
+                                val sm = parts.getOrNull(1)?.trim()?.take(2)?.toInt() ?: 0
+                                val startMin = sh * 60 + sm
+                                val endMin = startMin + (displayHrs * 60)
+                                val now = java.time.LocalTime.now()
+                                val nowMin = now.hour * 60 + now.minute
+                                when {
+                                    nowMin in startMin until endMin -> "● LIVE NOW" to EmeraldSafe
+                                    nowMin in (startMin - 60) until startMin -> "UP NEXT • ${startMin - nowMin}m" to Color(0xFFA5B4FC)
+                                    else -> null
+                                }
+                            }.getOrNull()
+                        }
+
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(sub?.name ?: "Subject", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                                val displayHrs = if (sub?.type == SubjectType.PRACTICAL || sub?.name?.contains("Lab", ignoreCase = true) == true) 2 else slot.weight; Text("${slot.startTime} • $displayHrs hr${if (displayHrs > 1) "s" else ""}", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                            Column(Modifier.weight(1f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(
+                                        sub?.name ?: "Subject",
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    if (liveTag != null) {
+                                        Text(
+                                            liveTag.first,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = liveTag.second,
+                                            modifier = Modifier
+                                                .clip(CircleShape)
+                                                .background(liveTag.second.copy(alpha = 0.15f))
+                                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
+                                Text("${slot.startTime} • $displayHrs hr${if (displayHrs > 1) "s" else ""}", fontSize = 12.sp, color = Color(0xFF8E9BAE))
                             }
                             if (existing != null) {
                                 val badgeText = if (swappedTargetName != null) {
@@ -805,6 +848,14 @@ fun TodayScreen(
                                     fontWeight = FontWeight.Bold,
                                     color = statusColor,
                                     modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(statusColor.copy(alpha = 0.14f)).padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            } else if (isDayHoliday) {
+                                Text(
+                                    "Holiday",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFFFBBF24),
+                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFFFBBF24).copy(alpha = 0.14f)).padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
                             }
                         }
