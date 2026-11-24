@@ -73,6 +73,7 @@ fun MainScreen(viewModel: AcademicViewModel, themeMode: Int = 0, onThemeChange: 
                 Box {
                     Surface(
                         modifier = Modifier
+                            .width(92.dp)
                             .clip(CircleShape)
                             .border(
                                 width = 1.dp,
@@ -93,9 +94,11 @@ fun MainScreen(viewModel: AcademicViewModel, themeMode: Int = 0, onThemeChange: 
                         shadowElevation = 8.dp
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            horizontalArrangement = Arrangement.Center
                         ) {
                             Text(
                                 "Sem $currentSem",
@@ -130,6 +133,7 @@ fun MainScreen(viewModel: AcademicViewModel, themeMode: Int = 0, onThemeChange: 
                                     val selected = currentSem == s
                                     Surface(
                                         modifier = Modifier
+                                            .width(92.dp)
                                             .clip(CircleShape)
                                             .border(
                                                 width = 1.dp,
@@ -161,12 +165,13 @@ fun MainScreen(viewModel: AcademicViewModel, themeMode: Int = 0, onThemeChange: 
                                     ) {
                                         Row(
                                             modifier = Modifier
+                                                .fillMaxWidth()
                                                 .background(
                                                     if (selected) Color(0xFF6366F1).copy(alpha = 0.22f)
                                                     else Color.Transparent
                                                 )
-                                                .padding(horizontal = 14.dp, vertical = 7.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Text(
