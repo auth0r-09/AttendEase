@@ -590,13 +590,18 @@ fun TodayScreen(
             items(daySlots, key = { "${it.id}_${it.startTime}_${it.subjectId}" }) { slot ->
                 val sub = subjectById[slot.subjectId]
                 val existing = logBySlotKey[slot.subjectId to slot.startTime]
-                val targetStatusColor = when (existing?.status) {
-                    AttendanceStatus.PRESENT, AttendanceStatus.LATE -> EmeraldSafe
-                    AttendanceStatus.DUTY_LEAVE -> Color(0xFF38BDF8)
-                    AttendanceStatus.ABSENT -> CoralRisk
-                    AttendanceStatus.SUBSTITUTE -> SwapPurple
-                    AttendanceStatus.CANCELLED -> Color(0xFF64748B)
-                    null -> HairlineBorder
+                val swappedTargetName = existing?.note
+                    ?.takeIf { it.startsWith("Swapped with ") }
+                    ?.removePrefix("Swapped with ")
+                    ?.trim()
+                val targetStatusColor = when {
+                    swappedTargetName != null -> SwapPurple
+                    existing?.status == AttendanceStatus.PRESENT || existing?.status == AttendanceStatus.LATE -> EmeraldSafe
+                    existing?.status == AttendanceStatus.DUTY_LEAVE -> Color(0xFF38BDF8)
+                    existing?.status == AttendanceStatus.ABSENT -> CoralRisk
+                    existing?.status == AttendanceStatus.SUBSTITUTE -> SwapPurple
+                    existing?.status == AttendanceStatus.CANCELLED -> Color(0xFF64748B)
+                    else -> HairlineBorder
                 }
                 val statusColor by animateColorAsState(
                     targetValue = targetStatusColor,
@@ -616,8 +621,13 @@ fun TodayScreen(
                                 val displayHrs = if (sub?.type == SubjectType.PRACTICAL || sub?.name?.contains("Lab", ignoreCase = true) == true) 2 else slot.weight; Text("${slot.startTime} • $displayHrs hr${if (displayHrs > 1) "s" else ""}", fontSize = 12.sp, color = Color(0xFF8E9BAE))
                             }
                             if (existing != null) {
+                                val badgeText = if (swappedTargetName != null) {
+                                    "⇄ Swapped → $swappedTargetName"
+                                } else {
+                                    existing.status.label
+                                }
                                 Text(
-                                    existing.status.label,
+                                    badgeText,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = statusColor,
