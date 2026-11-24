@@ -403,6 +403,16 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
             it.subjectId == subjectId && it.dateEpochDay == epoch &&
                 (it.timeSlot == timeSlot || it.timeSlot.substringBefore(" -").trim() == baseStart)
         }
+        if (status != AttendanceStatus.CANCELLED && status != AttendanceStatus.SUBSTITUTE) {
+            val origSubName = subjects.value.find { it.id == subjectId }?.name
+            val orphanSubs = logs.value.filter {
+                it.dateEpochDay == epoch &&
+                    it.status == AttendanceStatus.SUBSTITUTE &&
+                    (it.timeSlot.substringBefore(" -").trim() == baseStart || it.timeSlot == "Swap ($timeSlot)") &&
+                    (origSubName == null || it.note == "Sub for $origSubName" || it.note == "Swapped from $origSubName")
+            }
+            orphanSubs.forEach { dao.deleteLog(it) }
+        }
         val keepId = dupes.firstOrNull()?.id ?: 0
         dupes.drop(1).forEach { dao.deleteLog(it) }
         dao.insertLog(
