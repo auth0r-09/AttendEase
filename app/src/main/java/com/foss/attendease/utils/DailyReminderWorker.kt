@@ -127,21 +127,40 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
                     "Zero pending logs — your attendance record is completely up to date."
                 }
 
-                val notif = NotificationCompat.Builder(context, channelId)
+                val builder = NotificationCompat.Builder(context, channelId)
                     .setSmallIcon(android.R.drawable.ic_menu_today)
                     .setContentTitle(title)
                     .setContentText(body)
                     .setStyle(NotificationCompat.BigTextStyle().bigText(body))
                     .setContentIntent(pi)
                     .setAutoCancel(true)
-                    .build()
-                mgr.notify(101, notif)
+
+                if (unmarkedSlots.isNotEmpty()) {
+                    val markAllIntent = Intent(context, AttendanceActionReceiver::class.java).apply {
+                        action = AttendanceActionReceiver.ACTION_MARK_ALL_TODAY
+                        putExtra("notifId", 101)
+                    }
+                    val markAllPi = PendingIntent.getBroadcast(
+                        context,
+                        10199,
+                        markAllIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                    builder.addAction(0, "✓ Mark All Present", markAllPi)
+                }
+
+                mgr.notify(101, builder.build())
             }
         }
 
         fun scheduleAllReminders(context: Context, forceUpdate: Boolean = false) {
-            scheduleAt(context, "MORNING", 8, 0, "daily_morning_briefing", forceUpdate)
-            scheduleAt(context, "EVENING", 19, 0, "daily_attendance_reminder", forceUpdate)
+            val prefs = context.getSharedPreferences("attendease_prefs", Context.MODE_PRIVATE)
+            val mHour = prefs.getInt("morning_hour", 8)
+            val mMin = prefs.getInt("morning_minute", 0)
+            val eHour = prefs.getInt("evening_hour", 19)
+            val eMin = prefs.getInt("evening_minute", 0)
+            scheduleAt(context, "MORNING", mHour, mMin, "daily_morning_briefing", forceUpdate)
+            scheduleAt(context, "EVENING", eHour, eMin, "daily_attendance_reminder", forceUpdate)
         }
 
         private fun scheduleAt(context: Context, mode: String, hour: Int, minute: Int, uniqueName: String, forceUpdate: Boolean) {

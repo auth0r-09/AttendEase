@@ -732,34 +732,94 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                 val prefs = remember { context.getSharedPreferences("attendease_prefs", android.content.Context.MODE_PRIVATE) }
                 var morningEnabled by remember { mutableStateOf(prefs.getBoolean("morning_briefing_enabled", true)) }
                 var eveningEnabled by remember { mutableStateOf(prefs.getBoolean("evening_reminder_enabled", true)) }
+                var mHour by remember { mutableIntStateOf(prefs.getInt("morning_hour", 8)) }
+                var mMin by remember { mutableIntStateOf(prefs.getInt("morning_minute", 0)) }
+                var eHour by remember { mutableIntStateOf(prefs.getInt("evening_hour", 19)) }
+                var eMin by remember { mutableIntStateOf(prefs.getInt("evening_minute", 0)) }
                 val scope = rememberCoroutineScope()
 
+                fun fmt12h(h: Int, m: Int): String {
+                    val amPm = if (h < 12) "AM" else "PM"
+                    val h12 = when {
+                        h == 0 -> 12
+                        h > 12 -> h - 12
+                        else -> h
+                    }
+                    return String.format(Locale.ENGLISH, "%d:%02d %s", h12, m, amPm)
+                }
+
                 Surface(Modifier.fillMaxWidth().border(0.5.dp, CardBorder, RoundedCornerShape(20.dp)), shape = RoundedCornerShape(20.dp), color = CardDark) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                                Text("Morning Briefing (8:00 AM)", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Text("Summarizes today's classes & warns if any subject is near 75%", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                                    Text("Morning Briefing (${fmt12h(mHour, mMin)})", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                    Text("Summarizes today's classes & warns if any subject is near 75%", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                                }
+                                Switch(checked = morningEnabled, onCheckedChange = {
+                                    morningEnabled = it
+                                    prefs.edit().putBoolean("morning_briefing_enabled", it).apply()
+                                    com.foss.attendease.utils.DailyReminderWorker.scheduleAllReminders(context, forceUpdate = true)
+                                })
                             }
-                            Switch(checked = morningEnabled, onCheckedChange = {
-                                morningEnabled = it
-                                prefs.edit().putBoolean("morning_briefing_enabled", it).apply()
-                                com.foss.attendease.utils.DailyReminderWorker.scheduleAllReminders(context, forceUpdate = true)
-                            })
+                            if (morningEnabled) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    listOf(7 to 0, 7 to 30, 8 to 0, 8 to 30).forEach { (h, m) ->
+                                        val sel = mHour == h && mMin == m
+                                        FilterChip(
+                                            selected = sel,
+                                            onClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                mHour = h
+                                                mMin = m
+                                                prefs.edit().putInt("morning_hour", h).putInt("morning_minute", m).apply()
+                                                com.foss.attendease.utils.DailyReminderWorker.scheduleAllReminders(context, forceUpdate = true)
+                                                statusMsg = "Morning Briefing scheduled for ${fmt12h(h, m)}"
+                                            },
+                                            label = { Text(fmt12h(h, m), fontSize = 10.5.sp, maxLines = 1) },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+                            }
                         }
 
                         HorizontalDivider(color = CardBorder)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                                Text("Evening Wrap-Up (7:00 PM)", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Text("Alerts only if today still has unmarked lectures before midnight", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                                    Text("Evening Wrap-Up (${fmt12h(eHour, eMin)})", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                    Text("Alerts with one-tap Mark All Present if classes are unmarked", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                                }
+                                Switch(checked = eveningEnabled, onCheckedChange = {
+                                    eveningEnabled = it
+                                    prefs.edit().putBoolean("evening_reminder_enabled", it).apply()
+                                    com.foss.attendease.utils.DailyReminderWorker.scheduleAllReminders(context, forceUpdate = true)
+                                })
                             }
-                            Switch(checked = eveningEnabled, onCheckedChange = {
-                                eveningEnabled = it
-                                prefs.edit().putBoolean("evening_reminder_enabled", it).apply()
-                                com.foss.attendease.utils.DailyReminderWorker.scheduleAllReminders(context, forceUpdate = true)
-                            })
+                            if (eveningEnabled) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    listOf(18 to 0, 19 to 0, 20 to 0, 21 to 0).forEach { (h, m) ->
+                                        val sel = eHour == h && eMin == m
+                                        FilterChip(
+                                            selected = sel,
+                                            onClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                eHour = h
+                                                eMin = m
+                                                prefs.edit().putInt("evening_hour", h).putInt("evening_minute", m).apply()
+                                                com.foss.attendease.utils.DailyReminderWorker.scheduleAllReminders(context, forceUpdate = true)
+                                                statusMsg = "Evening Wrap-Up scheduled for ${fmt12h(h, m)}"
+                                            },
+                                            label = { Text(fmt12h(h, m), fontSize = 10.5.sp, maxLines = 1) },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+                            }
                         }
+
                         HorizontalDivider(color = CardBorder)
                         SettingsActionRow(Icons.Outlined.NotificationsActive, AccentPurple, "Preview Morning Briefing Now", "Send today's live schedule & target alert to status bar") {
                             scope.launch {
@@ -767,7 +827,13 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                                 statusMsg = "Morning Briefing sent to your status bar!"
                             }
                         }
-
+                        HorizontalDivider(color = CardBorder)
+                        SettingsActionRow(Icons.Outlined.DoneAll, GreenOk, "Preview Evening Wrap-Up Now", "Test Evening Wrap-Up with one-tap Mark All Present button") {
+                            scope.launch {
+                                com.foss.attendease.utils.DailyReminderWorker.sendSmartNotification(context, "EVENING", isPreview = true)
+                                statusMsg = "Evening Wrap-Up sent to your status bar!"
+                            }
+                        }
                         HorizontalDivider(color = CardBorder)
                         SettingsActionRow(Icons.Outlined.Settings, Color(0xFF8E9BAE), "System Notification Settings", "Allow reminders & evening alerts in Android settings") {
                             context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply { putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName) })

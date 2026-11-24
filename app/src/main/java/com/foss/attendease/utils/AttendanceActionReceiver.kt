@@ -19,6 +19,63 @@ import java.time.LocalDate
 
 class AttendanceActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == ACTION_MARK_ALL_TODAY) {
+            val notifId = intent.getIntExtra("notifId", 101)
+            val lockMode = context.getSharedPreferences("attendease_security", Context.MODE_PRIVATE)
+                .getInt("attendance_lock_mode", 0)
+            if (lockMode == 3) return
+            val pending = goAsync()
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    val dao = AppDatabase.getDatabase(context).academicDao()
+                    val activeSem = context.getSharedPreferences("attendease_prefs", Context.MODE_PRIVATE)
+                        .getInt("selected_semester", 5)
+                    val today = LocalDate.now()
+                    val todayEpoch = today.toEpochDay()
+                    val dow = today.dayOfWeek.value
+
+                    val semSubIds = dao.getAllSubjectsOnce()
+                        .filter { it.semester == activeSem }
+                        .map { it.id }
+                        .toSet()
+                    val todaySlots = dao.getAllSlotsOnce()
+                        .filter { it.dayOfWeek == dow && it.subjectId in semSubIds }
+                    val todayLogs = dao.getAllLogsOnce()
+                        .filter { it.dateEpochDay == todayEpoch }
+
+                    val isHoliday = todayLogs.isNotEmpty() && todayLogs.all {
+                        it.status == AttendanceStatus.CANCELLED && it.note.startsWith("Holiday")
+                    }
+                    if (!isHoliday) {
+                        todaySlots.forEach { sl ->
+                            val baseStart = sl.startTime.substringBefore(" -").trim()
+                            val alreadyMarked = todayLogs.any {
+                                it.subjectId == sl.subjectId &&
+                                    (it.timeSlot == sl.startTime || it.timeSlot.substringBefore(" -").trim() == baseStart)
+                            }
+                            if (!alreadyMarked) {
+                                dao.insertLog(
+                                    AttendanceLog(
+                                        subjectId = sl.subjectId,
+                                        dateEpochDay = todayEpoch,
+                                        timeSlot = baseStart,
+                                        status = AttendanceStatus.PRESENT,
+                                        weight = 1
+                                    )
+                                )
+                            }
+                        }
+                    }
+                    val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                    mgr.cancel(notifId)
+                    com.foss.attendease.widget.AttendEaseWidgetProvider.refreshAllWidgets(context)
+                } finally {
+                    pending.finish()
+                }
+            }
+            return
+        }
+
         val subjectId = intent.getIntExtra("subjectId", -1)
         val timeSlot = intent.getStringExtra("timeSlot") ?: "Notification"
         val weight = intent.getIntExtra("weight", 1)
@@ -59,6 +116,8 @@ class AttendanceActionReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        const val ACTION_MARK_ALL_TODAY = "com.foss.attendease.ACTION_MARK_ALL_TODAY"
+
         fun sendInteractiveClassNotification(
             context: Context,
             subjectId: Int,
