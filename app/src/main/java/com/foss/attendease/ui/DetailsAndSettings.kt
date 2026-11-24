@@ -1,0 +1,1373 @@
+package com.foss.attendease.ui
+
+import android.content.Intent
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PlaylistAddCheck
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.foss.attendease.data.AttendanceStatus
+import com.foss.attendease.utils.AttendanceActionReceiver
+import com.foss.attendease.utils.SubjectAnalytics
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private val BgDark = Color(0xFF090C12)
+private val CardDark = Color(0xFF121722)
+private val ElevatedPill = Color(0xFF1A2232)
+private val CardBorder = Color.White.copy(alpha = 0.08f)
+private val GreenOk = Color(0xFF10B981)
+private val AmberWarn = Color(0xFFF59E0B)
+private val RedMiss = Color(0xFFEF4444)
+private val AccentPurple = Color(0xFF8B8BFF)
+private val SwapPurple = Color(0xFFA855F7)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, onBack: () -> Unit) {
+    val sdContext = androidx.compose.ui.platform.LocalContext.current
+    var pendingDeleteLog by remember { mutableStateOf<com.foss.attendease.data.AttendanceLog?>(null) }
+    val sdAuthLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            pendingDeleteLog?.let { targetLog ->
+                viewModel.allowOneTimeVerifiedEdit()
+                viewModel.deleteLog(targetLog)
+            }
+        } else {
+            android.widget.Toast.makeText(sdContext, "Fingerprint verification required", android.widget.Toast.LENGTH_SHORT).show()
+        }
+        pendingDeleteLog = null
+    }
+
+    val allLogs by viewModel.logs.collectAsState()
+    val allSlots by viewModel.allSlots.collectAsState()
+    val allScores by viewModel.scores.collectAsState()
+    val allChecklist by viewModel.rawChecklist.collectAsState()
+
+    val subLogs = remember(allLogs, item.subject.id) { allLogs.filter { it.subjectId == item.subject.id } }
+    val subSlots = remember(allSlots, item.subject.id) { allSlots.filter { it.subjectId == item.subject.id } }
+    val subScores = remember(allScores, item.subject.id) { allScores.filter { it.subjectId == item.subject.id } }
+    val subTasks = remember(allChecklist, item.subject.id) { allChecklist.filter { it.subjectId == item.subject.id } }
+
+    var nextClasses by remember { mutableIntStateOf(5) }
+    var showSubCalendar by remember { mutableStateOf(false) }
+    var showLabTracker by remember { mutableStateOf(false) }
+    var subCalMonth by remember { mutableStateOf(YearMonth.now()) }
+    var subCalDate by remember { mutableStateOf<LocalDate?>(null) }
+
+    val missedHrs = (item.totalConducted - item.attended).coerceAtLeast(0)
+    val statusColor = when {
+        item.isBelowTarget -> RedMiss
+        item.isBorderline -> AmberWarn
+        else -> GreenOk
+    }
+
+    val timetableAtt = subLogs.filter { it.timeSlot != "Manual" && it.status.countsAsPresent }.sumOf { it.weight }
+    val timetableTot = subLogs.filter { it.timeSlot != "Manual" && it.status.countsInTotal }.sumOf { it.weight }
+    val manualAtt = subLogs.filter { it.timeSlot == "Manual" && it.status.countsAsPresent }.sumOf { it.weight }
+    val manualTot = subLogs.filter { it.timeSlot == "Manual" && it.status.countsInTotal }.sumOf { it.weight }
+
+    val upcomingDates = remember(subSlots, subLogs) {
+        val list = mutableListOf<Pair<LocalDate, String>>()
+        val today = LocalDate.now()
+        val nowTime = LocalTime.now()
+        var cursor = today
+        for (i in 0..14) {
+            subSlots.filter { it.dayOfWeek == cursor.dayOfWeek.value }.forEach { sl ->
+                val range = "${sl.startTime} - ${sl.endTime}"
+                val alreadyLogged = subLogs.any { it.dateEpochDay == cursor.toEpochDay() && it.timeSlot == range }
+                val startParsed = runCatching { LocalTime.parse(sl.startTime.padStart(5, '0')) }.getOrNull()
+                val isPastToday = (cursor == today && startParsed != null && startParsed.isBefore(nowTime))
+                if (!alreadyLogged && !isPastToday) list.add(cursor to range)
+            }
+            cursor = cursor.plusDays(1)
+        }
+        list.take(4)
+    }
+
+    Scaffold(
+        containerColor = BgDark,
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = BgDark, titleContentColor = Color.White, navigationIconContentColor = Color.White),
+                title = {
+                    Column {
+                        Text(item.subject.name, maxLines = 1, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        if (item.subject.code.isNotBlank()) Text("${item.subject.code} • ${item.subject.type.name}", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                    }
+                },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                actions = {
+                    IconButton(onClick = { showLabTracker = !showLabTracker }) {
+                        Icon(
+                            Icons.Outlined.AssignmentTurnedIn,
+                            "Experiments & Assignments",
+                            tint = if (showLabTracker) Color(0xFF06B6D4) else Color.White
+                        )
+                    }
+                    IconButton(onClick = { showSubCalendar = !showSubCalendar }) {
+                        Icon(Icons.Outlined.CalendarMonth, "Subject Calendar", tint = if (showSubCalendar) AccentPurple else Color.White)
+                    }
+                }
+            )
+        }
+    ) { pad ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(pad).background(BgDark),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+                if (showLabTracker) {
+                    item(key = "lab_work_tracker_${item.subject.id}") {
+                        LabWorkTrackerSection(
+                            subjectId = item.subject.id,
+                            tasks = subTasks,
+                            viewModel = viewModel
+                        )
+                    }
+                }
+            item {
+                Surface(Modifier.fillMaxWidth().border(0.5.dp, CardBorder, RoundedCornerShape(24.dp)), shape = RoundedCornerShape(24.dp), color = CardDark) {
+                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(84.dp)) {
+                                val sweep = (item.percentage / 100f).coerceIn(0f, 1f) * 360f
+                                Canvas(Modifier.fillMaxSize()) {
+                                    drawArc(statusColor.copy(alpha = 0.18f), -90f, 360f, false, style = Stroke(8.dp.toPx(), cap = StrokeCap.Round))
+                                    drawArc(statusColor, -90f, sweep, false, style = Stroke(8.dp.toPx(), cap = StrokeCap.Round))
+                                }
+                                Icon(if (item.isBelowTarget) Icons.Default.Warning else Icons.Default.Check, null, tint = statusColor, modifier = Modifier.size(28.dp))
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Surface(shape = CircleShape, color = statusColor.copy(alpha = 0.16f)) {
+                                    Text(if (item.isBelowTarget) "Below target" else "On track", modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = statusColor)
+                                }
+                                Text("${String.format(Locale.US, "%.2f", item.percentage)}%", style = TextStyle(fontFeatureSettings = "tnum"), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                                Text("Target ${item.subject.targetPercentage}% • ${item.subject.credits} Credits", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                            }
+                        }
+                        Text(item.recoveryDateText ?: item.advisoryText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = statusColor)
+                        HorizontalDivider(color = CardBorder)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("${item.attended}", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = GreenOk); Text("Attended", fontSize = 11.sp, color = Color(0xFF8E9BAE)) }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("$missedHrs", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = RedMiss); Text("Missed", fontSize = 11.sp, color = Color(0xFF8E9BAE)) }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("${item.totalConducted}", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White); Text("Total", fontSize = 11.sp, color = Color(0xFF8E9BAE)) }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Surface(Modifier.weight(1f), shape = RoundedCornerShape(12.dp), color = ElevatedPill) {
+                                Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text("Timetable", fontSize = 11.sp, color = Color(0xFF8E9BAE)); Text("$timetableAtt/$timetableTot", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White) }
+                            }
+                            Surface(Modifier.weight(1f), shape = RoundedCornerShape(12.dp), color = ElevatedPill) {
+                                Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text("Manual/Extra", fontSize = 11.sp, color = Color(0xFF8E9BAE)); Text("$manualAtt/$manualTot", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White) }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (showSubCalendar) {
+                item {
+                    Surface(Modifier.fillMaxWidth().border(0.5.dp, CardBorder, RoundedCornerShape(22.dp)), shape = RoundedCornerShape(22.dp), color = CardDark) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(onClick = { subCalMonth = subCalMonth.minusMonths(1) }) { Icon(Icons.Default.ChevronLeft, null, tint = Color.White) }
+                                Text(subCalMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy")), fontWeight = FontWeight.Bold, color = Color.White)
+                                IconButton(onClick = { subCalMonth = subCalMonth.plusMonths(1) }) { Icon(Icons.Default.ChevronRight, null, tint = Color.White) }
+                            }
+
+                            Row(Modifier.fillMaxWidth()) {
+                                listOf("S", "M", "T", "W", "T", "F", "S").forEach { d ->
+                                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                        Text(d, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF8E9BAE))
+                                    }
+                                }
+                            }
+
+                            val firstDay = subCalMonth.atDay(1)
+                            val offset = firstDay.dayOfWeek.value % 7
+                            val cells = (0 until offset).map { null } + (1..subCalMonth.lengthOfMonth()).map { subCalMonth.atDay(it) }
+                            cells.chunked(7).forEach { week ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    for (i in 0 until 7) {
+                                        val d = week.getOrNull(i)
+                                        if (d == null) {
+                                            Spacer(Modifier.weight(1f).height(36.dp))
+                                        } else {
+                                            val dayEntries = subLogs.filter { it.dateEpochDay == d.toEpochDay() }
+                                            val hasSwap = dayEntries.any { it.status == AttendanceStatus.SUBSTITUTE || it.note.contains("Swap", ignoreCase = true) }
+                                            val hasPres = dayEntries.any { it.status == AttendanceStatus.PRESENT || it.status == AttendanceStatus.DUTY_LEAVE }
+                                            val hasAbs = dayEntries.any { it.status == AttendanceStatus.ABSENT }
+
+                                            val ringCol = when {
+                                                dayEntries.isEmpty() -> Color.Transparent
+                                                hasSwap -> SwapPurple
+                                                hasPres && hasAbs -> AmberWarn
+                                                hasPres -> GreenOk
+                                                hasAbs -> RedMiss
+                                                else -> Color(0xFF64748B)
+                                            }
+                                            val isSel = subCalDate == d
+
+                                            Box(
+                                                Modifier
+                                                    .weight(1f)
+                                                    .height(36.dp)
+                                                    .clip(CircleShape)
+                                                    .background(if (isSel) AccentPurple.copy(alpha = 0.28f) else Color.Transparent)
+                                                    .border(if (ringCol != Color.Transparent) 1.8.dp else 0.dp, ringCol, CircleShape)
+                                                    .clickable { subCalDate = if (isSel) null else d },
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    "${d.dayOfMonth}",
+                                                    fontSize = 12.sp,
+                                                    fontWeight = if (ringCol != Color.Transparent) FontWeight.Bold else FontWeight.Normal,
+                                                    color = Color.White
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                listOf(GreenOk to "Present", RedMiss to "Absent", SwapPurple to "Swapped").forEach { (col, lbl) ->
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Box(Modifier.size(8.dp).border(1.8.dp, col, CircleShape))
+                                        Text(lbl, fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                                    }
+                                }
+                            }
+
+                            val monthSwaps = subLogs.filter {
+                                val ld = LocalDate.ofEpochDay(it.dateEpochDay)
+                                ld.year == subCalMonth.year && ld.month == subCalMonth.month &&
+                                    (it.status == AttendanceStatus.SUBSTITUTE || it.note.contains("Swap", ignoreCase = true))
+                            }
+                            if (monthSwaps.isNotEmpty()) {
+                                Surface(shape = RoundedCornerShape(12.dp), color = SwapPurple.copy(alpha = 0.12f)) {
+                                    Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Text("Swaps in ${subCalMonth.format(DateTimeFormatter.ofPattern("MMMM"))}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFD8B4FE))
+                                        monthSwaps.forEach { sw ->
+                                            val dStr = LocalDate.ofEpochDay(sw.dateEpochDay).format(DateTimeFormatter.ofPattern("d MMM"))
+                                            val desc = when {
+                                                sw.status == AttendanceStatus.SUBSTITUTE || sw.note.startsWith("Swapped from", ignoreCase = true) ->
+                                                    "+1 Extra Class (${sw.note})"
+                                                sw.note.startsWith("Swapped with", ignoreCase = true) ->
+                                                    "Slot Replaced (${sw.note})"
+                                                else -> sw.note.ifBlank { sw.status.label }
+                                            }
+                                            Text("• $dStr (${sw.timeSlot}) — $desc", fontSize = 12.sp, color = Color.White)
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (subCalDate != null) {
+                                val selLogs = subLogs.filter { it.dateEpochDay == subCalDate!!.toEpochDay() }
+                                Surface(shape = RoundedCornerShape(12.dp), color = ElevatedPill) {
+                                    Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(subCalDate!!.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy")), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                        if (selLogs.isEmpty()) {
+                                            Text("No session recorded on this date.", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                                        } else {
+                                            selLogs.forEach { lg ->
+                                                val isExtraSwap = lg.status == AttendanceStatus.SUBSTITUTE || lg.note.startsWith("Swapped from", ignoreCase = true)
+                                                val tag = when {
+                                                    isExtraSwap -> "Extra Swap (+1 • ${lg.note})"
+                                                    lg.note.startsWith("Swapped with", ignoreCase = true) -> "Cancelled (${lg.note})"
+                                                    else -> "${lg.status.label} (${if (item.subject.type == com.foss.attendease.data.SubjectType.PRACTICAL || item.subject.name.contains("Lab", ignoreCase = true)) "2h Lab" else "1h"})"
+                                                }
+                                                Text("• ${lg.timeSlot} — $tag", fontSize = 12.sp, color = Color.White)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("What if...", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Surface(Modifier.fillMaxWidth().border(0.5.dp, CardBorder, RoundedCornerShape(22.dp)), shape = RoundedCornerShape(22.dp), color = CardDark) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("Next sessions", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    FilledTonalIconButton(onClick = { if (nextClasses > 1) nextClasses-- }, modifier = Modifier.size(32.dp)) { Text("-", fontWeight = FontWeight.Bold) }
+                                    Text("$nextClasses", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                    FilledTonalIconButton(onClick = { if (nextClasses < 20) nextClasses++ }, modifier = Modifier.size(32.dp)) { Text("+", fontWeight = FontWeight.Bold) }
+                                }
+                            }
+                            val halfAtt = nextClasses / 2
+                            listOf("Attend all $nextClasses" to nextClasses, "Attend ${nextClasses - 1}, miss 1" to (nextClasses - 1).coerceAtLeast(0), "Attend half ($halfAtt)" to halfAtt, "Miss all $nextClasses" to 0).forEach { (label, addAtt) ->
+                                val newTot = item.totalConducted + nextClasses
+                                val newPct = if (newTot == 0) 100f else ((item.attended + addAtt).toFloat() / newTot) * 100f
+                                val scColor = when { newPct >= item.subject.targetPercentage -> GreenOk; newPct >= item.subject.targetPercentage - 10 -> AmberWarn; else -> RedMiss }
+                                Surface(shape = RoundedCornerShape(12.dp), color = scColor.copy(alpha = 0.12f)) {
+                                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text(label, color = Color.White, fontSize = 14.sp)
+                                        Text("${String.format(Locale.US, "%.1f", newPct)}%", style = TextStyle(fontFeatureSettings = "tnum"), color = scColor, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (subScores.isNotEmpty() || subTasks.isNotEmpty()) {
+                item {
+                    Surface(Modifier.fillMaxWidth().border(0.5.dp, CardBorder, RoundedCornerShape(20.dp)), shape = RoundedCornerShape(20.dp), color = CardDark) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Assessments & Syllabus", fontWeight = FontWeight.Bold, color = Color.White)
+                            subScores.forEach { sc ->
+                                val pct = (sc.marksObtained / sc.maxMarks) * 100f
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(sc.examName, fontSize = 13.sp, color = Color(0xFF8E9BAE))
+                                    Text("${sc.marksObtained}/${sc.maxMarks} (${String.format(Locale.US, "%.0f", pct)}%)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (pct >= 40f) GreenOk else RedMiss)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (upcomingDates.isNotEmpty()) {
+                item {
+                    Surface(Modifier.fillMaxWidth().border(0.5.dp, CardBorder, RoundedCornerShape(20.dp)), shape = RoundedCornerShape(20.dp), color = CardDark) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Upcoming sessions", fontWeight = FontWeight.Bold, color = Color.White)
+                            upcomingDates.forEach { (d, time) -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(d.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy")), fontSize = 13.sp, color = Color.White); Text(time, fontSize = 13.sp, color = Color(0xFF8E9BAE)) } }
+                        }
+                    }
+                }
+            }
+
+            if (subLogs.isNotEmpty()) {
+                item { Text("Recent activity (${subLogs.size})", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White) }
+                items(subLogs.take(12), key = { "det_log_${it.id}" }) { lg ->
+                    val c = when (lg.status) { AttendanceStatus.CANCELLED -> Color.Gray; AttendanceStatus.ABSENT -> RedMiss; else -> GreenOk }
+                    Surface(Modifier.fillMaxWidth().border(0.5.dp, CardBorder, RoundedCornerShape(14.dp)), shape = RoundedCornerShape(14.dp), color = CardDark) {
+                        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(Modifier.weight(1f)) {
+                                Text(LocalDate.ofEpochDay(lg.dateEpochDay).format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy")), color = Color.White, fontWeight = FontWeight.Medium)
+                                Text("${lg.timeSlot} • ${if (item.subject.type == com.foss.attendease.data.SubjectType.PRACTICAL || item.subject.name.contains("Lab", ignoreCase = true)) "2h Lab" else "1h"} ${if (lg.note.isNotBlank()) "• ${lg.note}" else ""}", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(lg.status.label, color = c, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                IconButton(onClick = {
+                            if (viewModel.isEpochLocked(lg.dateEpochDay)) {
+                                var curCtx: android.content.Context? = sdContext
+                                var hostActivity: androidx.fragment.app.FragmentActivity? = null
+                                while (curCtx is android.content.ContextWrapper) {
+                                    if (curCtx is androidx.fragment.app.FragmentActivity) {
+                                        hostActivity = curCtx
+                                        break
+                                    }
+                                    curCtx = curCtx.baseContext
+                                }
+                                if (hostActivity == null) {
+                                    viewModel.allowOneTimeVerifiedEdit()
+                                    viewModel.deleteLog(lg)
+                                } else {
+                                    try {
+                                        val authFlags = androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                                            androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                                            androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                                        val bm = androidx.biometric.BiometricManager.from(hostActivity)
+                                        if (bm.canAuthenticate(authFlags) != androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS) {
+                                            viewModel.allowOneTimeVerifiedEdit()
+                                            viewModel.deleteLog(lg)
+                                        } else {
+                                            val exec = androidx.core.content.ContextCompat.getMainExecutor(hostActivity)
+                                            val prompt = androidx.biometric.BiometricPrompt(
+                                                hostActivity,
+                                                exec,
+                                                object : androidx.biometric.BiometricPrompt.AuthenticationCallback() {
+                                                    override fun onAuthenticationSucceeded(result: androidx.biometric.BiometricPrompt.AuthenticationResult) {
+                                                        super.onAuthenticationSucceeded(result)
+                                                        viewModel.allowOneTimeVerifiedEdit()
+                                                        viewModel.deleteLog(lg)
+                                                    }
+                                                }
+                                            )
+                                            val info = androidx.biometric.BiometricPrompt.PromptInfo.Builder()
+                                                .setTitle("Attendance Locked")
+                                                .setSubtitle("Verify fingerprint to delete attendance record")
+                                                .setAllowedAuthenticators(authFlags)
+                                                .build()
+                                            prompt.authenticate(info)
+                                        }
+                                    } catch (e: Exception) {
+                                        viewModel.allowOneTimeVerifiedEdit()
+                                        viewModel.deleteLog(lg)
+                                    }
+                                }
+                            } else {
+                                viewModel.deleteLog(lg)
+                            }
+                        }, modifier = Modifier.size(28.dp)) { Icon(Icons.Outlined.Delete, "Delete", tint = Color(0xFF8E9BAE), modifier = Modifier.size(16.dp)) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: (Int) -> Unit, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val analytics by viewModel.subjectAnalytics.collectAsState()
+    val allSlots by viewModel.allSlots.collectAsState()
+    val allLogs by viewModel.logs.collectAsState()
+
+    var defaultTarget by remember { mutableIntStateOf(analytics.firstOrNull()?.subject?.targetPercentage ?: 75) }
+    var statusMsg by remember { mutableStateOf<String?>(null) }
+    var confirmReset by remember { mutableStateOf(false) }
+
+    fun runWithDeviceAuth(title: String, subtitle: String, action: () -> Unit) {
+        var ctx: android.content.Context? = context
+        while (ctx is android.content.ContextWrapper && ctx !is androidx.fragment.app.FragmentActivity) {
+            ctx = ctx.baseContext
+        }
+        val activity = ctx as? androidx.fragment.app.FragmentActivity
+        val authenticators = androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or
+            androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+
+        if (activity != null &&
+            androidx.biometric.BiometricManager.from(activity).canAuthenticate(authenticators) ==
+            androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS
+        ) {
+            val executor = androidx.core.content.ContextCompat.getMainExecutor(activity)
+            val prompt = androidx.biometric.BiometricPrompt(
+                activity,
+                executor,
+                object : androidx.biometric.BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: androidx.biometric.BiometricPrompt.AuthenticationResult) {
+                        action()
+                    }
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                        statusMsg = "Verification cancelled — changes not applied"
+                    }
+                }
+            )
+            val promptInfo = androidx.biometric.BiometricPrompt.PromptInfo.Builder()
+                .setTitle(title)
+                .setSubtitle(subtitle)
+                .setAllowedAuthenticators(authenticators)
+                .build()
+            prompt.authenticate(promptInfo)
+        } else {
+            statusMsg = "Set up a screen lock or fingerprint in Android Settings first"
+        }
+    }
+
+    var showCatchUpDialog by remember { mutableStateOf(false) }
+
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> if (uri != null) viewModel.exportBackup(uri) { statusMsg = it } }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) viewModel.importBackup(uri) { statusMsg = it } }
+    val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri -> if (uri != null) viewModel.exportCsvMuster(uri) { statusMsg = it } }
+    val pdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri -> if (uri != null) viewModel.exportPdfReport(uri) { statusMsg = it } }
+
+    Scaffold(
+        containerColor = BgDark,
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = BgDark, titleContentColor = Color.White, navigationIconContentColor = Color.White),
+                title = { Text("Settings", fontWeight = FontWeight.Bold) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }
+            )
+        }
+    ) { pad ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(pad).background(BgDark),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            if (statusMsg != null) {
+                item {
+                    Surface(Modifier.fillMaxWidth().border(0.5.dp, GreenOk.copy(alpha = 0.4f), RoundedCornerShape(14.dp)), shape = RoundedCornerShape(14.dp), color = GreenOk.copy(alpha = 0.14f)) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Default.CheckCircle, null, tint = GreenOk, modifier = Modifier.size(18.dp))
+                            Text(statusMsg!!, color = GreenOk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+
+            item { Text("Attendance & Semester", color = AccentPurple, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+            item {
+                Surface(Modifier.fillMaxWidth().border(0.5.dp, CardBorder, RoundedCornerShape(20.dp)), shape = RoundedCornerShape(20.dp), color = CardDark) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Minimum Attendance Target", color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text("Applies across all ${analytics.size} subjects (MU standard: 75%)", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(75, 80, 85, 90).forEach { tgt ->
+                                FilterChip(
+                                    selected = defaultTarget == tgt,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        defaultTarget = tgt
+                                        viewModel.updateAllTargets(tgt) { statusMsg = it }
+                                    },
+                                    label = { Text("$tgt%") },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                        HorizontalDivider(color = CardBorder)
+                        SettingsActionRow(Icons.Outlined.PlaylistAddCheck, AccentPurple, "Quick Catch-Up (Mid-Sem Baseline)", "Sync attended & conducted hours from your college portal") {
+                            if (analytics.isNotEmpty()) showCatchUpDialog = true
+                            else statusMsg = "Add at least one subject first."
+                        }
+                        HorizontalDivider(color = CardBorder)
+                        SettingsActionRow(Icons.Outlined.School, RedMiss, "Start new semester", "Clear all subjects, slots & logs to start fresh from 0") { confirmReset = true }
+                    }
+                }
+            }
+
+            item { Text("Attendance Protection", color = AccentPurple, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+        item {
+            val lockMode by viewModel.lockMode.collectAsState()
+            val tempUnlockUntil by viewModel.tempUnlockUntilMs.collectAsState()
+            val isTempUnlocked = System.currentTimeMillis() < tempUnlockUntil
+
+            Surface(
+                Modifier.fillMaxWidth().border(0.5.dp, CardBorder, RoundedCornerShape(20.dp)),
+                shape = RoundedCornerShape(20.dp),
+                color = CardDark
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Past Lecture Lock", color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                when {
+                                    isTempUnlocked -> "Temporarily unlocked for 10 min admin edits"
+                                    lockMode == 1 -> "Today is editable • Yesterday & older are locked"
+                                    lockMode == 2 -> "Last 7 days editable • Older records are locked"
+                                    lockMode == 3 -> "Entire semester frozen • No edits allowed"
+                                    else -> "Off • Anyone can edit past or today's records"
+                                },
+                                fontSize = 12.sp,
+                                color = if (lockMode > 0 && !isTempUnlocked) Color(0xFF10B981) else Color(0xFF8E9BAE)
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = (if (lockMode > 0 && !isTempUnlocked) Color(0xFF10B981) else Color(0xFF64748B)).copy(alpha = 0.16f)
+                        ) {
+                            Text(
+                                if (isTempUnlocked) "TEMP OPEN" else if (lockMode > 0) "PROTECTED" else "OFF",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (lockMode > 0 && !isTempUnlocked) Color(0xFF10B981) else Color(0xFF94A3B8),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(
+                            0 to "Off",
+                            1 to "Past Days",
+                            2 to ">7 Days",
+                            3 to "Full Sem"
+                        ).forEach { (modeVal, modeLabel) ->
+                            FilterChip(
+                                selected = lockMode == modeVal,
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    if (modeVal != lockMode) {
+                                        runWithDeviceAuth(
+                                            "Verify Identity",
+                                            "Confirm fingerprint or PIN to change attendance lock mode"
+                                        ) {
+                                            viewModel.setAttendanceLockMode(modeVal)
+                                            statusMsg = if (modeVal == 0) "Attendance lock turned off" else "Lock updated to $modeLabel"
+                                        }
+                                    } else {
+                                        viewModel.setAttendanceLockMode(modeVal)
+                                        statusMsg = if (modeVal == 0) "Attendance lock turned off" else "Lock enabled: $modeLabel"
+                                    }
+                                },
+                                label = { Text(modeLabel, fontSize = 11.sp, maxLines = 1) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    if (lockMode > 0) {
+                        HorizontalDivider(color = CardBorder)
+                        if (isTempUnlocked) {
+                            SettingsActionRow(
+                                Icons.Outlined.Lock,
+                                Color(0xFF10B981),
+                                "Re-lock immediately",
+                                "End temporary 10-minute edit session now"
+                            ) {
+                                viewModel.revokeTemporaryUnlock()
+                                statusMsg = "Attendance lock re-enabled"
+                            }
+                        } else {
+                            SettingsActionRow(
+                                Icons.Outlined.LockOpen,
+                                AccentPurple,
+                                "10-Minute Admin Unlock",
+                                "Verify PIN/fingerprint to fix an older entry, then auto-relock"
+                            ) {
+                                runWithDeviceAuth(
+                                    "Admin Unlock (10 Min)",
+                                    "Verify fingerprint or PIN to edit locked attendance"
+                                ) {
+                                    viewModel.grantTemporaryUnlock(10)
+                                    statusMsg = "Unlocked for 10 minutes • Auto-relocks after"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item { Text("Appearance", color = AccentPurple, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+            item {
+                Surface(Modifier.fillMaxWidth().border(0.5.dp, CardBorder, RoundedCornerShape(20.dp)), shape = RoundedCornerShape(20.dp), color = CardDark) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("App Theme", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(1 to "Light", 2 to "Dark", 0 to "System").forEach { (mode, label) ->
+                                FilterChip(selected = themeMode == mode, onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onThemeChange(mode) }, label = { Text(label) }, modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+
+            item { Text("Smart Reminders & Notifications", color = AccentPurple, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+            item {
+                val prefs = remember { context.getSharedPreferences("attendease_prefs", android.content.Context.MODE_PRIVATE) }
+                var morningEnabled by remember { mutableStateOf(prefs.getBoolean("morning_briefing_enabled", true)) }
+                var eveningEnabled by remember { mutableStateOf(prefs.getBoolean("evening_reminder_enabled", true)) }
+                val scope = rememberCoroutineScope()
+
+                Surface(Modifier.fillMaxWidth().border(0.5.dp, CardBorder, RoundedCornerShape(20.dp)), shape = RoundedCornerShape(20.dp), color = CardDark) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text("Morning Briefing (8:00 AM)", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                Text("Summarizes today's classes & warns if any subject is near 75%", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                            }
+                            Switch(checked = morningEnabled, onCheckedChange = {
+                                morningEnabled = it
+                                prefs.edit().putBoolean("morning_briefing_enabled", it).apply()
+                                com.foss.attendease.utils.DailyReminderWorker.scheduleAllReminders(context, forceUpdate = true)
+                            })
+                        }
+                        HorizontalDivider(color = CardBorder)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text("Evening Wrap-Up (7:00 PM)", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                Text("Alerts only if today still has unmarked lectures before midnight", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                            }
+                            Switch(checked = eveningEnabled, onCheckedChange = {
+                                eveningEnabled = it
+                                prefs.edit().putBoolean("evening_reminder_enabled", it).apply()
+                                com.foss.attendease.utils.DailyReminderWorker.scheduleAllReminders(context, forceUpdate = true)
+                            })
+                        }
+                        HorizontalDivider(color = CardBorder)
+                        SettingsActionRow(Icons.Outlined.NotificationsActive, AccentPurple, "Preview Morning Briefing Now", "Send today's live schedule & target alert to status bar") {
+                            scope.launch {
+                                com.foss.attendease.utils.DailyReminderWorker.sendSmartNotification(context, "MORNING", isPreview = true)
+                                statusMsg = "Morning Briefing sent to your status bar!"
+                            }
+                        }
+                        HorizontalDivider(color = CardBorder)
+                        SettingsActionRow(Icons.Outlined.NotificationsActive, GreenOk, "Preview Quick-Log Notification", "Test marking Present/Absent from the status bar") {
+                            val first = analytics.firstOrNull()
+                            if (first != null) {
+                                AttendanceActionReceiver.sendInteractiveClassNotification(context, first.subject.id, first.subject.name, "Now", first.advisoryText)
+                                statusMsg = "Interactive notification sent to your status bar!"
+                            } else statusMsg = "Add at least one subject first to test reminders."
+                        }
+                        HorizontalDivider(color = CardBorder)
+                        SettingsActionRow(Icons.Outlined.Settings, Color(0xFF8E9BAE), "System Notification Settings", "Allow reminders & evening alerts in Android settings") {
+                            context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply { putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName) })
+                        }
+                    }
+                }
+            }
+
+            item { Text("Your Data & Auto-Backup", color = AccentPurple, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+            item {
+                Surface(Modifier.fillMaxWidth().border(0.5.dp, CardBorder, RoundedCornerShape(20.dp)), shape = RoundedCornerShape(20.dp), color = CardDark) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val autoBackupSubtitle = remember(allLogs.size, analytics.size) {
+                            val f = java.io.File(context.filesDir, "auto_backup_latest.json")
+                            if (f.exists()) {
+                                val ts = java.time.Instant.ofEpochMilli(f.lastModified())
+                                    .atZone(java.time.ZoneId.systemDefault())
+                                    .format(java.time.format.DateTimeFormatter.ofPattern("dd MMM, hh:mm a", java.util.Locale.ENGLISH))
+                                "Last saved: $ts • Tap to restore"
+                            } else {
+                                "Recover from the latest automatic local backup"
+                            }
+                        }
+                        SettingsActionRow(Icons.Outlined.History, GreenOk, "Restore Auto-Saved Snapshot", autoBackupSubtitle) { viewModel.restoreAutoLocalBackup { statusMsg = it } }
+                        HorizontalDivider(color = CardBorder)
+                        SettingsActionRow(Icons.Outlined.PictureAsPdf, Color(0xFFF43F5E), "Export as PDF Report", "Formatted A4 semester summary & attendance log") { pdfLauncher.launch("attendease_report.pdf") }
+                        HorizontalDivider(color = CardBorder)
+                        SettingsActionRow(Icons.Outlined.Description, AccentPurple, "Export as CSV", "Attendance muster sheet for Excel / Google Sheets") { csvLauncher.launch("attendease_muster.csv") }
+                        HorizontalDivider(color = CardBorder)
+                        SettingsActionRow(Icons.Outlined.CloudUpload, AccentPurple, "Export as JSON", "Full portable backup to move to another phone") { exportLauncher.launch("attendease_backup.json") }
+                        HorizontalDivider(color = CardBorder)
+                        SettingsActionRow(Icons.Outlined.Restore, AccentPurple, "Restore from JSON Backup", "Replace current records with an exported JSON file") { importLauncher.launch(arrayOf("application/json")) }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showCatchUpDialog && analytics.isNotEmpty()) {
+        var selectedIdx by remember { mutableIntStateOf(0) }
+        val activeItem = analytics[selectedIdx.coerceIn(0, analytics.lastIndex)]
+        val subLogs = remember(allLogs, activeItem.subject.id) {
+            allLogs.filter { it.subjectId == activeItem.subject.id }
+        }
+        val curAtt = remember(subLogs) {
+            subLogs.filter {
+                it.status == AttendanceStatus.PRESENT || it.status == AttendanceStatus.LATE || it.status == AttendanceStatus.SUBSTITUTE
+            }.sumOf { it.weight }
+        }
+        val curCond = remember(subLogs) {
+            subLogs.filter { it.status != AttendanceStatus.CANCELLED }.sumOf { it.weight }
+        }
+        var attText by remember(selectedIdx, curAtt) { mutableStateOf(curAtt.toString()) }
+        var condText by remember(selectedIdx, curCond) { mutableStateOf(curCond.toString()) }
+
+        AlertDialog(
+            onDismissRequest = { showCatchUpDialog = false },
+            containerColor = CardDark,
+            title = { Text("Quick Catch-Up Baseline", color = Color.White, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        "Enter current attended & conducted hours from your college portal to calibrate this subject:",
+                        fontSize = 12.sp,
+                        color = Color(0xFF8E9BAE)
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        analytics.forEachIndexed { idx, item ->
+                            FilterChip(
+                                selected = selectedIdx == idx,
+                                onClick = { selectedIdx = idx },
+                                label = { Text(item.subject.name.take(14), fontSize = 11.sp) }
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedTextField(
+                            value = attText,
+                            onValueChange = { attText = it.filter { c -> c.isDigit() } },
+                            label = { Text("Attended Hrs") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = condText,
+                            onValueChange = { condText = it.filter { c -> c.isDigit() } },
+                            label = { Text("Conducted Hrs") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val att = attText.toIntOrNull() ?: 0
+                    val cond = condText.toIntOrNull() ?: 0
+                    if (cond >= att && cond > 0) {
+                        viewModel.applyPortalBaseline(activeItem.subject.id, att, cond) { statusMsg = it }
+                        showCatchUpDialog = false
+                    } else {
+                        statusMsg = "Conducted hours must be >= Attended hours"
+                    }
+                }) { Text("Apply Baseline", color = GreenOk, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCatchUpDialog = false }) { Text("Cancel", color = Color(0xFF8E9BAE)) }
+            }
+        )
+    }
+
+    if (confirmReset) {
+        AlertDialog(
+            onDismissRequest = { confirmReset = false },
+            icon = { Icon(Icons.Outlined.WarningAmber, null, tint = RedMiss, modifier = Modifier.size(30.dp)) },
+            title = { Text("Start New Semester?", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("You are about to permanently wipe all data for the current semester:")
+                    Surface(shape = RoundedCornerShape(12.dp), color = ElevatedPill) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("• ${analytics.size} Subject(s) & Syllabi", fontSize = 13.sp, color = Color.White)
+                            Text("• ${allSlots.size} Weekly Timetable Slot(s)", fontSize = 13.sp, color = Color.White)
+                            Text("• ${allLogs.size} Logged Attendance Record(s)", fontSize = 13.sp, color = Color.White)
+                        }
+                    }
+                    Text("Tip: Export a JSON backup first if you want to archive this semester's records.", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmReset = false
+                    runWithDeviceAuth(
+                        "Confirm Semester Reset",
+                        "Verify fingerprint or PIN to permanently wipe all semester data"
+                    ) {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        viewModel.resetSemester { msg -> statusMsg = msg }
+                    }
+                }) { Text("Yes, Reset Everything", color = RedMiss, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } }
+        )
+    }
+}
+
+@Composable
+private fun SettingsActionRow(icon: ImageVector, iconTint: Color, title: String, subtitle: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(Modifier.size(36.dp).clip(CircleShape).background(iconTint.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) { Icon(icon, null, tint = iconTint, modifier = Modifier.size(18.dp)) }
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Text(subtitle, color = Color(0xFF8E9BAE), fontSize = 12.sp)
+        }
+        Icon(Icons.Default.ChevronRight, null, tint = Color(0xFF8E9BAE))
+    }
+}
+
+private data class ParsedLabTask(
+    val raw: com.foss.attendease.data.ChecklistItem,
+    val category: String,
+    val stage: Int,
+    val cleanTitle: String
+)
+
+private fun parseLabTask(item: com.foss.attendease.data.ChecklistItem): ParsedLabTask {
+    val rawTitle = item.title.trim()
+    return if (rawTitle.startsWith("[") && "|" in rawTitle && "] " in rawTitle) {
+        val header = rawTitle.substringAfter("[").substringBefore("]")
+        val cat = header.substringBefore("|").let { if (it == "ASN") "ASN" else "EXP" }
+        val stg = header.substringAfter("|").toIntOrNull() ?: if (item.isCompleted) 3 else 0
+        val clean = rawTitle.substringAfter("] ").trim()
+        ParsedLabTask(raw = item, category = cat, stage = stg.coerceIn(0, 3), cleanTitle = clean)
+    } else {
+        ParsedLabTask(
+            raw = item,
+            category = "EXP",
+            stage = if (item.isCompleted) 3 else 0,
+            cleanTitle = rawTitle
+        )
+    }
+}
+
+@Composable
+private fun LabWorkTrackerSection(
+    subjectId: Int,
+    tasks: List<com.foss.attendease.data.ChecklistItem>,
+    viewModel: AcademicViewModel
+) {
+    var filterTab by remember { mutableStateOf("ALL") }
+    var showAddDialog by remember { mutableStateOf(false) }
+    var revertPrompt by remember { mutableStateOf<Triple<ParsedLabTask, Int, String>?>(null) }
+    var deletePrompt by remember { mutableStateOf<ParsedLabTask?>(null) }
+
+    val parsed = remember(tasks) { tasks.map { parseLabTask(it) } }
+    val expList = remember(parsed) { parsed.filter { it.category == "EXP" } }
+    val asnList = remember(parsed) { parsed.filter { it.category == "ASN" } }
+    val visibleList = when (filterTab) {
+        "EXP" -> expList
+        "ASN" -> asnList
+        else -> parsed
+    }
+    val checkedTotal = parsed.count { it.stage >= 3 }
+    val completionRatio = if (parsed.isEmpty()) 0f else checkedTotal.toFloat() / parsed.size.toFloat()
+
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = CardDark,
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(0.5.dp, CardBorder, RoundedCornerShape(20.dp))
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "Experiments & Assignments",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Text(
+                        "$checkedTotal of ${parsed.size} Checked",
+                        fontSize = 11.sp,
+                        color = Color(0xFF8E9BAE)
+                    )
+                }
+                FilledTonalButton(
+                    onClick = { showAddDialog = true },
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = Color(0xFF1A2232),
+                        contentColor = Color(0xFFA5B4FC)
+                    ),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = "Add", modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Add", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+
+            if (parsed.isNotEmpty()) {
+                val perfCount = parsed.count { it.stage >= 1 }
+                val writCount = parsed.count { it.stage >= 2 }
+                val chkdCount = parsed.count { it.stage >= 3 }
+                val totalF = parsed.size.toFloat()
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // Segmented 3-Color Track Record Bar
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(Color(0xFF1A2232)),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        val onlyPerf = (perfCount - writCount).coerceAtLeast(0)
+                        val onlyWrit = (writCount - chkdCount).coerceAtLeast(0)
+                        if (chkdCount > 0) {
+                            Box(Modifier.weight(chkdCount / totalF).fillMaxHeight().background(Color(0xFF10B981)))
+                        }
+                        if (onlyWrit > 0) {
+                            Box(Modifier.weight(onlyWrit / totalF).fillMaxHeight().background(Color(0xFFF59E0B)))
+                        }
+                        if (onlyPerf > 0) {
+                            Box(Modifier.weight(onlyPerf / totalF).fillMaxHeight().background(Color(0xFF6366F1)))
+                        }
+                        val pendingCount = (parsed.size - perfCount).coerceAtLeast(0)
+                        if (pendingCount > 0) {
+                            Box(Modifier.weight(pendingCount / totalF).fillMaxHeight().background(Color.Transparent))
+                        }
+                    }
+
+                    // Track Record Summary Pills
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Performed: $perfCount/${parsed.size}", fontSize = 11.sp, color = Color(0xFFA5B4FC), fontWeight = FontWeight.Medium)
+                        Text("Written: $writCount/${parsed.size}", fontSize = 11.sp, color = Color(0xFFFBBF24), fontWeight = FontWeight.Medium)
+                        Text("Checked: $chkdCount/${parsed.size}", fontSize = 11.sp, color = Color(0xFF34D399), fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    Triple("ALL", "All (${parsed.size})", Color(0xFF6366F1)),
+                    Triple("EXP", "Experiments (${expList.size})", Color(0xFF06B6D4)),
+                    Triple("ASN", "Assignments (${asnList.size})", Color(0xFFA855F7))
+                ).forEach { (key, label, accent) ->
+                    val selected = filterTab == key
+                    Surface(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .clickable { filterTab = key },
+                        shape = RoundedCornerShape(50),
+                        color = if (selected) accent.copy(alpha = 0.25f) else Color(0xFF1A2232)
+                    ) {
+                        Text(
+                            label,
+                            fontSize = 11.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (selected) Color.White else Color(0xFF8E9BAE),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            }
+
+            if (visibleList.isEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xFF1A2232).copy(alpha = 0.6f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        "No items yet. Tap + Add to track experiments or assignments.",
+                        fontSize = 12.sp,
+                        color = Color(0xFF8E9BAE),
+                        modifier = Modifier.padding(14.dp)
+                    )
+                }
+            } else {
+                visibleList.forEach { task ->
+                    val badgeColor = if (task.category == "EXP") Color(0xFF06B6D4) else Color(0xFFA855F7)
+                    val badgeLabel = if (task.category == "EXP") "EXP" else "ASN"
+                    val cardBorder = when (task.stage) {
+                        3 -> Color(0xFF10B981).copy(alpha = 0.55f)
+                        2 -> Color(0xFFF59E0B).copy(alpha = 0.4f)
+                        1 -> Color(0xFF6366F1).copy(alpha = 0.4f)
+                        else -> Color.White.copy(alpha = 0.08f)
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xFF1A2232),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(0.85.dp, cardBorder, RoundedCornerShape(14.dp))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        badgeLabel,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = badgeColor,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(badgeColor.copy(alpha = 0.16f))
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                    Text(
+                                        task.cleanTitle,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (task.stage >= 3) Color(0xFF94A3B8) else Color.White
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { deletePrompt = task },
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.DeleteOutline,
+                                        contentDescription = "Delete",
+                                        tint = Color(0xFFEF4444).copy(alpha = 0.85f),
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                listOf(
+                                    Triple(1, "1. Performed", Color(0xFF6366F1)),
+                                    Triple(2, "2. Written", Color(0xFFF59E0B)),
+                                    Triple(3, "3. Checked", Color(0xFF10B981))
+                                ).forEach { (stepNum, stepLabel, stepColor) ->
+                                    val completed = task.stage >= stepNum
+                                    val isNextStep = task.stage + 1 == stepNum
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(if (completed) stepColor.copy(alpha = 0.24f) else Color(0xFF121722))
+                                            .border(
+                                                width = if (isNextStep) 1.dp else 0.dp,
+                                                color = if (isNextStep) stepColor.copy(alpha = 0.6f) else Color.Transparent,
+                                                shape = RoundedCornerShape(8.dp)
+                                            )
+                                            .clickable {
+                                                if (stepNum > task.stage) {
+                                                    viewModel.setLabTaskStage(task.raw, stepNum)
+                                                } else {
+                                                    val targetStage = stepNum - 1
+                                                    val targetName = when (targetStage) {
+                                                        0 -> "Pending (Unperformed)"
+                                                        1 -> "Performed only"
+                                                        2 -> "Written (Unchecked)"
+                                                        else -> "Pending"
+                                                    }
+                                                    revertPrompt = Triple(task, targetStage, targetName)
+                                                }
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(vertical = 7.dp, horizontal = 4.dp),
+                                            horizontalArrangement = Arrangement.Center,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                if (completed) "✓ ${stepLabel.substringAfter(". ")}" else stepLabel,
+                                                fontSize = 11.sp,
+                                                fontWeight = if (completed || isNextStep) FontWeight.Bold else FontWeight.Normal,
+                                                color = when {
+                                                    completed -> stepColor
+                                                    isNextStep -> Color.White
+                                                    else -> Color(0xFF64748B)
+                                                },
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    revertPrompt?.let { (task, targetStage, targetName) ->
+        AlertDialog(
+            onDismissRequest = { revertPrompt = null },
+            containerColor = CardDark,
+            title = {
+                Text("Revert Progress?", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            },
+            text = {
+                Text(
+                    "Revert '${task.cleanTitle}' back to $targetName?",
+                    fontSize = 13.sp,
+                    color = Color(0xFFCBD5E1)
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.setLabTaskStage(task.raw, targetStage)
+                        revertPrompt = null
+                    }
+                ) {
+                    Text("Yes, Revert", color = Color(0xFFF59E0B), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { revertPrompt = null }) {
+                    Text("Cancel", color = Color(0xFF8E9BAE))
+                }
+            }
+        )
+    }
+
+    deletePrompt?.let { task ->
+        AlertDialog(
+            onDismissRequest = { deletePrompt = null },
+            containerColor = CardDark,
+            title = {
+                Text("Delete Item?", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            },
+            text = {
+                Text(
+                    "Are you sure you want to delete '${task.cleanTitle}'? This cannot be undone.",
+                    fontSize = 13.sp,
+                    color = Color(0xFFCBD5E1)
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteChecklist(task.raw)
+                        deletePrompt = null
+                    }
+                ) {
+                    Text("Delete", color = Color(0xFFEF4444), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletePrompt = null }) {
+                    Text("Cancel", color = Color(0xFF8E9BAE))
+                }
+            }
+        )
+    }
+
+    if (showAddDialog) {
+        var cat by remember { mutableStateOf("EXP") }
+        val nextIndex = if (cat == "EXP") expList.size + 1 else asnList.size + 1
+        var titleInput by remember(cat, nextIndex) {
+            mutableStateOf(if (cat == "EXP") "Experiment $nextIndex" else "Assignment $nextIndex")
+        }
+
+        AlertDialog(
+            onDismissRequest = { showAddDialog = false },
+            containerColor = CardDark,
+            title = {
+                Text(
+                    if (cat == "EXP") "New Experiment" else "New Assignment",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("EXP" to "Experiment", "ASN" to "Assignment").forEach { (key, label) ->
+                            val active = cat == key
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { cat = key },
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (active) Color(0xFF6366F1) else Color(0xFF1A2232)
+                            ) {
+                                Box(
+                                    modifier = Modifier.padding(vertical = 10.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        label,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (active) Color.White else Color(0xFF8E9BAE)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = titleInput,
+                        onValueChange = { titleInput = it },
+                        singleLine = true,
+                        label = { Text("Title", fontSize = 12.sp) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(5, 8, 10).forEach { count ->
+                            FilledTonalButton(
+                                onClick = {
+                                    viewModel.batchAddLabTasks(subjectId, cat, count)
+                                    showAddDialog = false
+                                },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = Color(0xFF1A2232),
+                                    contentColor = Color(0xFFA5B4FC)
+                                ),
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)
+                            ) {
+                                Text("+ 1–$count", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (titleInput.isNotBlank()) {
+                            viewModel.addLabTask(subjectId, cat, titleInput, 0)
+                            showAddDialog = false
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6366F1))
+                ) {
+                    Text("Add", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddDialog = false }) {
+                    Text("Cancel", color = Color(0xFF8E9BAE))
+                }
+            }
+        )
+    }
+}

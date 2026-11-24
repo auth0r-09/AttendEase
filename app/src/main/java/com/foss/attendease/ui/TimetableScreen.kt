@@ -1,0 +1,469 @@
+package com.foss.attendease.ui
+
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.foss.attendease.data.SubjectType
+import com.foss.attendease.data.TimetableSlot
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+
+private val OledBg = Color(0xFF090C12)
+private val SurfaceCard = Color(0xFF121722)
+private val ElevatedPill = Color(0xFF1A2232)
+private val HairlineBorder = Color.White.copy(alpha = 0.08f)
+private val IndigoAccent = Color(0xFF6366F1)
+private val EmeraldLab = Color(0xFF10B981)
+private val AmberWarn = Color(0xFFF59E0B)
+private val CoralDel = Color(0xFFEF4444)
+
+private fun addHoursToTimeStr(start: String, hours: Int): String {
+    val parsed = runCatching { LocalTime.parse(start.trim().padStart(5, '0')) }.getOrNull() ?: return start
+    return parsed.plusHours(hours.toLong()).format(DateTimeFormatter.ofPattern("HH:mm"))
+}
+
+private fun nextStartSkippingBreak(lastEnd: String): String {
+    val clean = lastEnd.trim().padStart(5, '0')
+    return if (clean == "13:30") "14:00" else clean
+}
+
+@Composable
+fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val subjects by viewModel.subjects.collectAsState()
+    val allSlots by viewModel.allSlots.collectAsState()
+    val haptic = LocalHapticFeedback.current
+
+    var selectedDay by remember { mutableIntStateOf(LocalDate.now().dayOfWeek.value.coerceIn(1, 6)) }
+    var showCalendarView by remember { mutableStateOf(false) }
+    var calendarDate by remember { mutableStateOf(LocalDate.now()) }
+    var calendarMonth by remember { mutableStateOf(YearMonth.now()) }
+
+    var showAddSlot by remember { mutableStateOf(false) }
+    var slotToDelete by remember { mutableStateOf<TimetableSlot?>(null) }
+
+    val dayNames = listOf(1 to "Mon", 2 to "Tue", 3 to "Wed", 4 to "Thu", 5 to "Fri", 6 to "Sat")
+    val activeWeekday = if (showCalendarView) calendarDate.dayOfWeek.value else selectedDay
+    val daySlots = remember(allSlots, activeWeekday) {
+        allSlots.filter { it.dayOfWeek == activeWeekday }.sortedBy { it.startTime }
+    }
+    val dayHours = daySlots.sumOf { it.weight }
+    val weeklyHours = allSlots.sumOf { it.weight }
+
+    Scaffold(
+        modifier = modifier,
+        containerColor = OledBg,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        floatingActionButton = {
+            if (subjects.isNotEmpty() && activeWeekday in 1..6) {
+                FloatingActionButton(
+                    modifier = Modifier.navigationBarsPadding().padding(bottom = 84.dp),
+                    onClick = {
+                        selectedDay = activeWeekday
+                        showAddSlot = true
+                    },
+                    containerColor = IndigoAccent,
+                    contentColor = Color.White,
+                    shape = CircleShape
+                ) { Icon(Icons.Default.Add, "Add Slot") }
+            }
+        }
+    ) { pad ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(pad).background(OledBg),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 160.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // 1. MINIMAL HEADER WITH CALENDAR TOGGLE PILL
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column {
+                        Text("Timetable", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White, letterSpacing = (-0.5).sp)
+                        Text("${daySlots.size} classes ($dayHours hrs) • $weeklyHours hrs/week", fontSize = 13.sp, color = Color(0xFF8E9BAE))
+                    }
+                    Surface(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .border(0.5.dp, if (showCalendarView) IndigoAccent else HairlineBorder, CircleShape)
+                            .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                showCalendarView = !showCalendarView
+                            },
+                        color = if (showCalendarView) IndigoAccent else ElevatedPill,
+                        shape = CircleShape
+                    ) {
+                        Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(if (showCalendarView) Icons.Outlined.ViewWeek else Icons.Outlined.CalendarMonth, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                            Text(if (showCalendarView) "Weekly" else "Calendar", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                        }
+                    }
+                }
+            }
+
+            // 2. EITHER MONTHLY SCHEDULE CALENDAR OR MON-SAT DAY SELECTOR
+            if (showCalendarView) {
+                item {
+                    Surface(Modifier.fillMaxWidth().border(0.5.dp, HairlineBorder, RoundedCornerShape(22.dp)), shape = RoundedCornerShape(22.dp), color = SurfaceCard) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(onClick = { calendarMonth = calendarMonth.minusMonths(1) }) { Icon(Icons.Default.ChevronLeft, null, tint = Color.White) }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(calendarMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy")), fontWeight = FontWeight.Bold, color = Color.White)
+                                    Text(calendarDate.format(DateTimeFormatter.ofPattern("EEEE, d MMM")), fontSize = 11.sp, color = Color(0xFFA5B4FC))
+                                }
+                                IconButton(onClick = { calendarMonth = calendarMonth.plusMonths(1) }) { Icon(Icons.Default.ChevronRight, null, tint = Color.White) }
+                            }
+
+                            Row(Modifier.fillMaxWidth()) {
+                                listOf("S", "M", "T", "W", "T", "F", "S").forEach { d ->
+                                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                        Text(d, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF8E9BAE))
+                                    }
+                                }
+                            }
+
+                            val firstDay = calendarMonth.atDay(1)
+                            val offset = firstDay.dayOfWeek.value % 7
+                            val cells = (0 until offset).map { null } + (1..calendarMonth.lengthOfMonth()).map { calendarMonth.atDay(it) }
+                            cells.chunked(7).forEach { week ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    for (i in 0 until 7) {
+                                        val d = week.getOrNull(i)
+                                        if (d == null) Spacer(Modifier.weight(1f).height(40.dp))
+                                        else {
+                                            val slotsForDate = allSlots.filter { it.dayOfWeek == d.dayOfWeek.value }
+                                            val isSelected = d == calendarDate
+                                            Column(
+                                                Modifier
+                                                    .weight(1f)
+                                                    .height(40.dp)
+                                                    .clip(RoundedCornerShape(10.dp))
+                                                    .background(if (isSelected) IndigoAccent else Color.Transparent)
+                                                    .clickable {
+                                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                        calendarDate = d
+                                                    },
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.Center
+                                            ) {
+                                                Text("${d.dayOfMonth}", fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal, color = Color.White)
+                                                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                    slotsForDate.take(3).forEach { sl ->
+                                                        val dotCol = if (isSelected) Color.White else if (sl.weight >= 2) EmeraldLab else IndigoAccent
+                                                        Box(Modifier.size(4.dp).clip(CircleShape).background(dotCol))
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        dayNames.forEach { (dayNum, label) ->
+                            val isSel = selectedDay == dayNum
+                            val hasClasses = allSlots.any { it.dayOfWeek == dayNum }
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .border(0.5.dp, if (isSel) IndigoAccent else HairlineBorder, RoundedCornerShape(14.dp))
+                                    .clickable {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        selectedDay = dayNum
+                                    },
+                                color = if (isSel) IndigoAccent else SurfaceCard,
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Column(
+                                    Modifier.padding(vertical = 10.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(label, fontSize = 13.sp, fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium, color = if (isSel) Color.White else Color(0xFF8E9BAE))
+                                    Box(
+                                        Modifier.size(4.dp).clip(CircleShape).background(
+                                            when {
+                                                isSel && hasClasses -> Color.White
+                                                hasClasses -> IndigoAccent
+                                                else -> Color.Transparent
+                                            }
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. LECTURE TIMELINE CARDS FOR SELECTED DAY / DATE
+            if (daySlots.isEmpty()) {
+                item {
+                    Surface(Modifier.fillMaxWidth().border(0.5.dp, HairlineBorder, RoundedCornerShape(22.dp)), shape = RoundedCornerShape(22.dp), color = SurfaceCard) {
+                        Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Outlined.EventAvailable, null, tint = Color(0xFFA5B4FC), modifier = Modifier.size(34.dp))
+                            Text(
+                                if (activeWeekday == 7) "Sunday • Holiday" else "No lectures scheduled",
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                            Text(
+                                if (subjects.isEmpty()) "Add your subjects first, then build your schedule."
+                                else if (activeWeekday == 7) "Enjoy your weekend!"
+                                else "Tap + below to add lectures or 2-hour labs (starts at 09:30).",
+                                fontSize = 13.sp,
+                                color = Color(0xFF8E9BAE)
+                            )
+                        }
+                    }
+                }
+            } else {
+                items(daySlots, key = { it.id }) { slot ->
+                    val subj = subjects.find { it.id == slot.subjectId }
+                    val isLab = slot.weight >= 2 || subj?.type == SubjectType.PRACTICAL || subj?.name?.contains("Lab", ignoreCase = true) == true
+                    val accentCol = if (isLab) EmeraldLab else IndigoAccent
+                    val hasClash = daySlots.any { it.id != slot.id && it.startTime == slot.startTime }
+
+                    Surface(
+                        Modifier.fillMaxWidth().border(0.5.dp, if (hasClash) AmberWarn else HairlineBorder, RoundedCornerShape(20.dp)),
+                        shape = RoundedCornerShape(20.dp),
+                        color = SurfaceCard
+                    ) {
+                        Row(
+                            Modifier.padding(14.dp).fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(52.dp)) {
+                                Text(slot.startTime, style = TextStyle(fontFeatureSettings = "tnum"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                Text(slot.endTime, style = TextStyle(fontFeatureSettings = "tnum"), fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                            }
+
+                            Box(Modifier.width(3.dp).height(40.dp).clip(CircleShape).background(accentCol))
+
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(subj?.name ?: "Subject", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Surface(shape = CircleShape, color = accentCol.copy(alpha = 0.16f)) {
+                                        Text(
+                                            if (isLab) "Lab • 2h" else "Lecture • ${slot.weight}h",
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = accentCol
+                                        )
+                                    }
+                                    if (slot.roomOrLab.isNotBlank()) Text(slot.roomOrLab, fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                                    if (hasClash) Text("• Time Clash", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AmberWarn)
+                                }
+                            }
+
+                            IconButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    slotToDelete = slot
+                                },
+                                modifier = Modifier.size(34.dp)
+                            ) { Icon(Icons.Outlined.Delete, "Delete Slot", tint = Color(0xFF8E9BAE), modifier = Modifier.size(18.dp)) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // IMPROVED TIMETABLE SLOT DELETE CONFIRMATION DIALOG
+    if (slotToDelete != null) {
+        val sl = slotToDelete!!
+        val subj = subjects.find { it.id == sl.subjectId }
+        val subjName = subj?.name ?: "this class"
+        val dayLabel = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday").getOrElse(sl.dayOfWeek - 1) { "this day" }
+        val kind = if (sl.weight >= 2 || subj?.type == SubjectType.PRACTICAL || subj?.name?.contains("Lab", ignoreCase = true) == true) "Lab" else "Lecture"
+
+        AlertDialog(
+        modifier = Modifier
+            .clip(RoundedCornerShape(28.dp))
+            .border(
+                width = 1.dp,
+                brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.05f))
+                ),
+                shape = RoundedCornerShape(28.dp)
+            ),
+        shape = RoundedCornerShape(28.dp),
+        containerColor = Color(0xDC131822),
+            onDismissRequest = { slotToDelete = null },
+            icon = { Icon(Icons.Outlined.EventBusy, null, tint = CoralDel, modifier = Modifier.size(28.dp)) },
+            title = { Text("Remove $kind Slot?", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Remove $subjName ($kind • ${sl.startTime} – ${sl.endTime}) from $dayLabel's weekly schedule?")
+                    Text("Your past attendance records for this subject remain completely safe.", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    viewModel.deleteSlot(sl)
+                    slotToDelete = null
+                }) { Text("Remove Slot", color = CoralDel, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { slotToDelete = null }) { Text("Keep Slot") }
+            }
+        )
+    }
+
+    // ADD CLASS DIALOG
+    if (showAddSlot && subjects.isNotEmpty()) {
+        val rawLastEnd = daySlots.maxByOrNull { it.endTime }?.endTime
+        val initialStart = if (rawLastEnd == null) "09:30" else nextStartSkippingBreak(rawLastEnd)
+        val scheduledIdsToday = remember(daySlots) { daySlots.map { it.subjectId }.toSet() }
+        val firstUnscheduled = subjects.firstOrNull { it.id !in scheduledIdsToday } ?: subjects.first()
+
+        var chosenSub by remember { mutableStateOf(firstUnscheduled) }
+        var weight by remember { mutableIntStateOf(1) }
+        var start by remember { mutableStateOf(initialStart) }
+        var end by remember { mutableStateOf(addHoursToTimeStr(initialStart, weight)) }
+        var room by remember { mutableStateOf("") }
+
+        val quickStarts = listOf("09:30", "10:30", "11:30", "12:30", "14:00", "15:00", "16:00")
+
+        AlertDialog(
+        modifier = Modifier
+            .clip(RoundedCornerShape(28.dp))
+            .border(
+                width = 1.dp,
+                brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.05f))
+                ),
+                shape = RoundedCornerShape(28.dp)
+            ),
+        shape = RoundedCornerShape(28.dp),
+        containerColor = Color(0xDC131822),
+            onDismissRequest = { showAddSlot = false },
+            title = {
+                Column {
+                    Text("Add ${dayNames.find { it.first == selectedDay }?.second} Class")
+                    Text("Blue = Selected • Green = Added • Break: 13:30–14:00", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                }
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(subjects) { s ->
+                            val alreadyAdded = s.id in scheduledIdsToday
+                            val isSelected = chosenSub.id == s.id
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = {
+                                    chosenSub = s
+                    val autoHrs = 1
+                    weight = autoHrs
+                    end = addHoursToTimeStr(start, autoHrs)
+                                    end = addHoursToTimeStr(start, weight)
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    containerColor = if (alreadyAdded) EmeraldLab.copy(alpha = 0.16f) else Color.Transparent,
+                                    labelColor = if (alreadyAdded) EmeraldLab else Color.Unspecified,
+                                    selectedContainerColor = if (alreadyAdded) EmeraldLab.copy(alpha = 0.32f) else IndigoAccent,
+                                    selectedLabelColor = Color.White
+                                ),
+                                label = { Text(if (alreadyAdded) "✓ ${s.name}" else s.name) }
+                            )
+                        }
+                    }
+
+                    Text("Quick Start Time", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(quickStarts) { t ->
+                            FilterChip(
+                                selected = start == t,
+                                onClick = {
+                                    start = t
+                                    end = addHoursToTimeStr(t, weight)
+                                },
+                                label = { Text(t) }
+                            )
+                        }
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = start,
+                            onValueChange = { start = it; end = addHoursToTimeStr(it, weight) },
+                            label = { Text("Start") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = end,
+                            onValueChange = { end = it },
+                            label = { Text("End") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(1 to "1 Hr (Lecture)", 2 to "2 Hrs (Lab)").forEach { (w, lbl) ->
+                            FilterChip(
+                                selected = weight == w,
+                                onClick = {
+                                    weight = w
+                                    end = addHoursToTimeStr(start, w)
+                                },
+                                label = { Text(lbl) }
+                            )
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = room,
+                        onValueChange = { room = it },
+                        label = { Text("Room / Lab No. (Optional)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.addTimetableSlot(chosenSub.id, selectedDay, start.trim(), end.trim(), room.trim(), weight)
+                    showAddSlot = false
+                }) { Text("Add") }
+            },
+            dismissButton = { TextButton(onClick = { showAddSlot = false }) { Text("Cancel") } }
+        )
+    }
+}

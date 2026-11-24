@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AttendEase</string>
+    <string name="widget_description">View your next class &amp; log attendance in 1 tap</string>
+</resources>
