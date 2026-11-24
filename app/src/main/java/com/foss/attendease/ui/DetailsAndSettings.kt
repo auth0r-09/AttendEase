@@ -388,10 +388,29 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                 item { Text("Recent activity (${subLogs.size})", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White) }
                 items(subLogs.take(12), key = { "det_log_${it.id}" }) { lg ->
                     val c = when (lg.status) { AttendanceStatus.CANCELLED -> Color.Gray; AttendanceStatus.ABSENT -> RedMiss; else -> GreenOk }
-                    Surface(Modifier.fillMaxWidth().border(0.5.dp, CardBorder, RoundedCornerShape(14.dp)), shape = RoundedCornerShape(14.dp), color = CardDark) {
+                    val logDow = LocalDate.ofEpochDay(lg.dateEpochDay).dayOfWeek.value
+                    val logBase = lg.timeSlot.removePrefix("Swap (").removeSuffix(")").substringBefore(" -").trim()
+                    val isSwapLog = lg.status == AttendanceStatus.SUBSTITUTE || lg.note.startsWith("Swapped") || lg.note.startsWith("Sub for")
+                    val matchesTimetable = subSlots.any { it.dayOfWeek == logDow && it.startTime.substringBefore(" -").trim() == logBase }
+                    val isExtraLog = !isSwapLog && (
+                        lg.note.contains("Extra", ignoreCase = true) ||
+                        lg.note.contains("Makeup", ignoreCase = true) ||
+                        lg.note.contains("Workshop", ignoreCase = true) ||
+                        lg.note.contains("Guest", ignoreCase = true) ||
+                        lg.note.contains("Remedial", ignoreCase = true) ||
+                        (subSlots.isNotEmpty() && lg.timeSlot != "Manual" && !matchesTimetable)
+                    )
+                    Surface(Modifier.fillMaxWidth().border(0.5.dp, if (isExtraLog) Color(0xFF38BDF8).copy(alpha = 0.45f) else CardBorder, RoundedCornerShape(14.dp)), shape = RoundedCornerShape(14.dp), color = CardDark) {
                         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                            Column(Modifier.weight(1f)) {
-                                Text(LocalDate.ofEpochDay(lg.dateEpochDay).format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy")), color = Color.White, fontWeight = FontWeight.Medium)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(LocalDate.ofEpochDay(lg.dateEpochDay).format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy")), color = Color.White, fontWeight = FontWeight.Medium)
+                                    if (isExtraLog) {
+                                        Surface(shape = CircleShape, color = Color(0xFF38BDF8).copy(alpha = 0.16f)) {
+                                            Text("★ Extra", modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF38BDF8))
+                                        }
+                                    }
+                                }
                                 Text("${lg.timeSlot} • ${if (item.subject.type == com.foss.attendease.data.SubjectType.PRACTICAL || item.subject.name.contains("Lab", ignoreCase = true)) "2h Lab" else "1h"} ${if (lg.note.isNotBlank()) "• ${lg.note}" else ""}", fontSize = 11.sp, color = Color(0xFF8E9BAE))
                             }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -65,6 +65,7 @@ fun AcademicsScreen(
     val subjects by viewModel.subjects.collectAsState()
     val analytics by viewModel.subjectAnalytics.collectAsState()
     val logs by viewModel.logs.collectAsState()
+    val allSlots by viewModel.allSlots.collectAsState()
     val scores by viewModel.scores.collectAsState()
     val allSubjects by viewModel.allSubjects.collectAsState()
     val allScores by viewModel.allScores.collectAsState()
@@ -1064,6 +1065,18 @@ fun AcademicsScreen(
                                     }
                                     val isLabEntry = sub?.type == SubjectType.PRACTICAL || sub?.name?.contains("Lab", ignoreCase = true) == true
                                     val slotRange = formatSlotRange(log.timeSlot, if (isLabEntry) 2 else log.weight)
+                                    val logDow = LocalDate.ofEpochDay(log.dateEpochDay).dayOfWeek.value
+                                    val logBase = log.timeSlot.removePrefix("Swap (").removeSuffix(")").substringBefore(" -").trim()
+                                    val subSlotsForLog = allSlots.filter { it.subjectId == log.subjectId }
+                                    val matchesTimetable = subSlotsForLog.any { it.dayOfWeek == logDow && it.startTime.substringBefore(" -").trim() == logBase }
+                                    val isExtraEntry = !isSwapped && (
+                                        log.note.contains("Extra", ignoreCase = true) ||
+                                        log.note.contains("Makeup", ignoreCase = true) ||
+                                        log.note.contains("Workshop", ignoreCase = true) ||
+                                        log.note.contains("Guest", ignoreCase = true) ||
+                                        log.note.contains("Remedial", ignoreCase = true) ||
+                                        (subSlotsForLog.isNotEmpty() && log.timeSlot != "Manual" && !matchesTimetable)
+                                    )
 
                                     Surface(
                                         modifier = Modifier
@@ -1119,6 +1132,20 @@ fun AcademicsScreen(
                                                             color = AccentLavender,
                                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
                                                         )
+                                                    }
+                                                    if (isExtraEntry) {
+                                                        Surface(
+                                                            shape = RoundedCornerShape(6.dp),
+                                                            color = Color(0xFF38BDF8).copy(alpha = 0.16f)
+                                                        ) {
+                                                            Text(
+                                                                "★ Extra",
+                                                                fontSize = 10.sp,
+                                                                fontWeight = FontWeight.Bold,
+                                                                color = Color(0xFF38BDF8),
+                                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                                            )
+                                                        }
                                                     }
                                                 }
                                                 if (log.note.isNotBlank() && !log.note.startsWith("Holiday")) {
