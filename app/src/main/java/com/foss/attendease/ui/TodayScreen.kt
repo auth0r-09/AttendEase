@@ -956,7 +956,7 @@ fun TodayScreen(
                 ) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
-                            Text(item.subject.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text(item.subject.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             Text(item.advisoryText, fontSize = 12.sp, color = Color(0xFF8E9BAE))
                         }
                         Text(
@@ -1897,7 +1897,7 @@ fun TodayScreen(
                 }
 
                 // Projected Subject Breakdown List
-                LazyColumn(
+                LazyColumn(contentPadding = PaddingValues(bottom = 36.dp), 
                     modifier = Modifier.fillMaxWidth().heightIn(max = 310.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {

@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.foss.attendease.data.AttendanceStatus
@@ -148,7 +149,7 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = BgDark, titleContentColor = Color.White, navigationIconContentColor = Color.White),
                 title = {
                     Column {
-                        Text(item.subject.name, maxLines = 1, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text(item.subject.name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         if (item.subject.code.isNotBlank()) Text("${item.subject.code} • ${item.subject.type.name}", fontSize = 11.sp, color = Color(0xFF8E9BAE))
                     }
                 },
@@ -566,7 +567,7 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                             ) {
                                 Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.White, modifier = Modifier.size(17.dp))
                             }
-                            Text(item.subject.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1)
+                            Text(item.subject.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Surface(
                             shape = CircleShape,
