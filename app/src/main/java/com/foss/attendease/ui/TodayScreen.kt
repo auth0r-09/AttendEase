@@ -249,7 +249,11 @@ fun TodayScreen(
                     }
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StatChip("Safe Bunk", "${report.totalSafeBunkHrs} hrs", EmeraldSafe, Modifier.weight(1f))
+                        if (isSafe) {
+                            StatChip("Safe Bunk", "${report.totalSafeBunkHrs} hrs", EmeraldSafe, Modifier.weight(1f))
+                        } else {
+                            StatChip("Need Attn", "${report.recoveryHrsNeeded} hrs", Color(0xFFF87171), Modifier.weight(1f))
+                        }
                         StatChip("Streak", "${report.currentStreak}d", IndigoAccent, Modifier.weight(1f))
                         StatChip("Weakest", report.weakestDayLabel, AmberWarn, Modifier.weight(1f))
                     }

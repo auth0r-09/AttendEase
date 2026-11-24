@@ -203,7 +203,7 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
 
     val homeReport = combine(subjectAnalytics, logs) { an, lg ->
         AnalyticsEngine.computeHomeReport(an, lg)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeReport(100f, 0, 0, 0, 0, "None"))
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeReport(100f, 0, 0, 0, 0, 0, "None"))
 
     val dayHeatMap = logs.map { AnalyticsEngine.getDayHeatMap(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap<Long, DayHeatStatus>())

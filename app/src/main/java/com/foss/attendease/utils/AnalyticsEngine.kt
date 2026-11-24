@@ -28,6 +28,7 @@ data class HomeReport(
     val totalAttendedHrs: Int,
     val totalConductedHrs: Int,
     val totalSafeBunkHrs: Int,
+    val recoveryHrsNeeded: Int = 0,
     val currentStreak: Int,
     val weakestDayLabel: String
 )
@@ -88,10 +89,16 @@ object AnalyticsEngine {
         val totAtt = analyticsList.sumOf { it.attended }
         val totCond = analyticsList.sumOf { it.totalConducted }
         val overallPct = if (totCond == 0) 100f else (totAtt.toFloat() / totCond) * 100f
-        val safeBudget = analyticsList.sumOf { item ->
-            val t = item.subject.targetPercentage / 100.0
-            val s = floor((item.attended - t * item.totalConducted) / t).toInt()
-            if (s > 0) s else 0
+        val overallTarget = 0.75
+        val safeBudget = if (totCond == 0 || overallPct < 75f) {
+            0
+        } else {
+            floor(((totAtt - overallTarget * totCond) / overallTarget) + 1e-9).toInt().coerceAtLeast(0)
+        }
+        val recoveryNeeded = if (totCond > 0 && overallPct < 75f) {
+            ceil(((overallTarget * totCond - totAtt) / (1.0 - overallTarget)) - 1e-9).toInt().coerceAtLeast(1)
+        } else {
+            0
         }
         val validLogs = logs.filter { it.status.countsInTotal }
             .sortedWith(compareByDescending<AttendanceLog> { it.dateEpochDay }.thenByDescending { it.id })
@@ -108,7 +115,7 @@ object AnalyticsEngine {
         val weakLabel = if (weakest != null && weakest.value < 100f) {
             "${weakest.key.getDisplayName(TextStyle.SHORT, Locale.US)} (${String.format(Locale.US, "%.0f", weakest.value)}%)"
         } else "None"
-        return HomeReport(overallPct, totAtt, totCond, safeBudget, streak, weakLabel)
+        return HomeReport(overallPct, totAtt, totCond, safeBudget, recoveryNeeded, streak, weakLabel)
     }
 
     fun getDayHeatMap(logs: List<AttendanceLog>): Map<Long, DayHeatStatus> {
