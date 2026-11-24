@@ -149,15 +149,22 @@ class AttendEaseWidgetProvider : AppWidgetProvider() {
             val overallPct = if (overallCond > 0) (overallAtt * 100f / overallCond) else 100f
             val isOverallSafe = overallCond == 0 || overallPct >= 75f
             val overallBadgeText = if (overallCond == 0) {
-                "SEM $activeSem • 100%"
+                "100% (Sem $activeSem)"
             } else if (isOverallSafe) {
                 val safeBunk = kotlin.math.floor(((overallAtt - 0.75 * overallCond) / 0.75) + 1e-9).toInt().coerceAtLeast(0)
-                String.format(Locale.ENGLISH, "%.1f%% • +%d bunk", overallPct, safeBunk)
+                String.format(Locale.ENGLISH, "%.1f%% (+%d)", overallPct, safeBunk)
             } else {
                 val needLec = kotlin.math.ceil(((0.75 * overallCond - overallAtt) / 0.25) - 1e-9).toInt().coerceAtLeast(1)
-                String.format(Locale.ENGLISH, "%.1f%% • need %d", overallPct, needLec)
+                String.format(Locale.ENGLISH, "%.1f%% (-%d)", overallPct, needLec)
             }
             val overallBadgeColor = if (isOverallSafe) Color.parseColor("#34D399") else Color.parseColor("#F87171")
+
+            val loggedCount = (todaySlots.size - unmarkedSlots.size).coerceAtLeast(0)
+            val todayProgressText = when {
+                isHoliday -> "HOLIDAY"
+                todaySlots.isEmpty() -> "FREE DAY"
+                else -> "$loggedCount / ${todaySlots.size} LOGGED"
+            }
 
             val nextSlot = unmarkedSlots.firstOrNull()
             val nextSub = nextSlot?.let { subjectMap[it.subjectId] }
@@ -181,12 +188,7 @@ class AttendEaseWidgetProvider : AppWidgetProvider() {
                 views.setOnClickPendingIntent(R.id.widget_refresh_btn, refreshIntent)
                 views.setTextViewText(R.id.widget_pct_badge, overallBadgeText)
                 views.setTextColor(R.id.widget_pct_badge, overallBadgeColor)
-                views.setProgressBar(R.id.widget_progress, 100, overallPct.toInt().coerceIn(0, 100), false)
-                views.setColorStateList(
-                    R.id.widget_progress,
-                    "setProgressTintList",
-                    android.content.res.ColorStateList.valueOf(overallBadgeColor)
-                )
+                views.setTextViewText(R.id.widget_today_progress, todayProgressText)
 
                 if (nextSlot != null && nextSub != null) {
                     val sLogs = semLogs.filter { it.subjectId == nextSub.id }
@@ -197,12 +199,10 @@ class AttendEaseWidgetProvider : AppWidgetProvider() {
 
                     val slotRange = if (nextSlot.endTime.isNotBlank()) "${nextSlot.startTime}–${nextSlot.endTime}" else nextSlot.startTime
                     val roomPart = if (nextSlot.roomOrLab.isNotBlank()) " • ${nextSlot.roomOrLab}" else ""
-                    val remText = if (unmarkedSlots.size > 1) " (${unmarkedSlots.size} left)" else ""
 
-                    views.setTextViewText(R.id.widget_header, "NEXT CLASS$remText")
-                    views.setTextViewText(R.id.widget_subject_title, nextSub.name)
+                    views.setTextViewText(R.id.widget_header, "TODAY")
+                    views.setTextViewText(R.id.widget_subject_title, "NEXT: ${nextSub.name}")
                     views.setTextViewText(R.id.widget_slot_meta, "$slotRange$roomPart • Subj $pctStr")
-
                     views.setViewVisibility(R.id.widget_action_row, View.VISIBLE)
 
                     fun markPi(status: AttendanceStatus, reqOffset: Int): PendingIntent {
@@ -225,23 +225,22 @@ class AttendEaseWidgetProvider : AppWidgetProvider() {
                     views.setOnClickPendingIntent(R.id.widget_btn_absent, markPi(AttendanceStatus.ABSENT, 3))
                 } else {
                     val dateLabel = today.format(DateTimeFormatter.ofPattern("EEE, dd MMM", Locale.ENGLISH))
-                    views.setTextViewText(R.id.widget_header, "SEM $activeSem • $dateLabel")
+                    views.setTextViewText(R.id.widget_header, dateLabel.uppercase(Locale.ENGLISH))
                     views.setTextViewText(
                         R.id.widget_subject_title,
                         when {
                             subjects.isEmpty() -> "No subjects added yet"
                             isHoliday -> "🌴 Holiday Off-Day"
-                            todaySlots.isEmpty() -> "No classes scheduled today"
+                            todaySlots.isEmpty() -> "No classes scheduled"
                             else -> "✨ All ${todaySlots.size} classes logged"
                         }
                     )
                     views.setTextViewText(
                         R.id.widget_slot_meta,
                         when {
-                            subjects.isEmpty() -> "Tap to set up your semester timetable"
-                            isHoliday -> "Enjoy your day off • Attendance unaffected"
-                            todaySlots.isEmpty() -> "Overall: $overallAtt / $overallCond sessions attended"
-                            else -> "Overall: $overallAtt / $overallCond sessions attended"
+                            subjects.isEmpty() -> "Tap to set up your semester"
+                            isHoliday -> "Classes paused • 0% attendance impact"
+                            else -> "Attended $overallAtt / $overallCond total sessions"
                         }
                     )
                     views.setViewVisibility(R.id.widget_action_row, View.GONE)
