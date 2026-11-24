@@ -254,7 +254,41 @@ fun TodayScreen(
                         } else {
                             StatChip("Need Attn", "${report.recoveryHrsNeeded} lec", Color(0xFFF87171), Modifier.weight(1f))
                         }
-                        StatChip("Streak", "${report.currentStreak}d", IndigoAccent, Modifier.weight(1f))
+                        val epochNow = activeDate.toEpochDay()
+                        val isHolidayDay = heatMap[epochNow]?.name == "HOLIDAY"
+                        val schedSlotsForDay = allSlots.filter { it.dayOfWeek == activeDate.dayOfWeek.value }
+                        val logsForDay = allLogs.filter { it.dateEpochDay == epochNow }
+                        val cancelledSlotStarts = logsForDay
+                            .filter { it.status == AttendanceStatus.CANCELLED }
+                            .map { it.timeSlot.substringBefore(" -").trim() }
+                            .toSet()
+                        val activeSchedCount = schedSlotsForDay.count {
+                            it.startTime.substringBefore(" -").trim() !in cancelledSlotStarts
+                        }
+                        val extraOrSubCount = logsForDay.count { lg ->
+                            lg.status != AttendanceStatus.CANCELLED && (
+                                lg.status == AttendanceStatus.SUBSTITUTE ||
+                                schedSlotsForDay.none { sl ->
+                                    sl.subjectId == lg.subjectId &&
+                                        sl.startTime.substringBefore(" -").trim() == lg.timeSlot.substringBefore(" -").trim()
+                                }
+                            )
+                        }
+                        val dayTotalSessions = if (isHolidayDay) 0 else activeSchedCount + extraOrSubCount
+                        val dayAttendedSessions = if (isHolidayDay) 0 else logsForDay.count { it.status.countsAsPresent }
+                        val dayLabel = if (activeDate == LocalDate.now()) "Today" else "Day Prog"
+                        val dayValue = when {
+                            isHolidayDay -> "Holiday"
+                            dayTotalSessions == 0 -> "—"
+                            else -> "$dayAttendedSessions/$dayTotalSessions"
+                        }
+                        val dayColor = when {
+                            isHolidayDay || dayTotalSessions == 0 -> IndigoAccent
+                            dayAttendedSessions >= dayTotalSessions -> EmeraldSafe
+                            dayAttendedSessions == 0 && logsForDay.any { it.status == AttendanceStatus.ABSENT } -> Color(0xFFF87171)
+                            else -> AmberWarn
+                        }
+                        StatChip(dayLabel, dayValue, dayColor, Modifier.weight(1f))
                         StatChip("Weakest", report.weakestDayLabel, AmberWarn, Modifier.weight(1f))
                     }
                 }
