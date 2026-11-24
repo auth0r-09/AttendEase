@@ -606,7 +606,11 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                             else statusMsg = "Add at least one subject first."
                         }
                         HorizontalDivider(color = CardBorder)
-                        SettingsActionRow(Icons.Outlined.School, RedMiss, "Start new semester", "Clear all subjects, slots & logs to start fresh from 0") { confirmReset = true }
+                        SettingsActionRow(Icons.Outlined.AutoAwesome, Color(0xFF38BDF8), "Load MU Sem 6 Preset", "Auto-populate NEP 2020 CSE (Cyber Security & IoT) Sem 6 subjects") {
+                            viewModel.loadMuSem6Preset { statusMsg = it }
+                        }
+                        HorizontalDivider(color = CardBorder)
+                        SettingsActionRow(Icons.Outlined.School, RedMiss, "Start new semester", "Clear current semester subjects, slots & logs to start fresh") { confirmReset = true }
                     }
                 }
             }
@@ -738,6 +742,7 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                 val prefs = remember { context.getSharedPreferences("attendease_prefs", android.content.Context.MODE_PRIVATE) }
                 var morningEnabled by remember { mutableStateOf(prefs.getBoolean("morning_briefing_enabled", true)) }
                 var eveningEnabled by remember { mutableStateOf(prefs.getBoolean("evening_reminder_enabled", true)) }
+                var lectureEndEnabled by remember { mutableStateOf(prefs.getBoolean("lecture_end_prompt_enabled", true)) }
                 val scope = rememberCoroutineScope()
 
                 Surface(Modifier.fillMaxWidth().border(0.5.dp, CardBorder, RoundedCornerShape(20.dp)), shape = RoundedCornerShape(20.dp), color = CardDark) {
@@ -751,6 +756,18 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                                 morningEnabled = it
                                 prefs.edit().putBoolean("morning_briefing_enabled", it).apply()
                                 com.foss.attendease.utils.DailyReminderWorker.scheduleAllReminders(context, forceUpdate = true)
+                            })
+                        }
+                        HorizontalDivider(color = CardBorder)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text("Lecture-End Quick-Log Prompts", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                Text("Sends Present / Absent buttons 5 min before each lecture ends", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                            }
+                            Switch(checked = lectureEndEnabled, onCheckedChange = {
+                                lectureEndEnabled = it
+                                prefs.edit().putBoolean("lecture_end_prompt_enabled", it).apply()
+                                if (it) com.foss.attendease.utils.DailyReminderWorker.scheduleTodaysLectureReminders(context)
                             })
                         }
                         HorizontalDivider(color = CardBorder)

@@ -362,10 +362,15 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
 
     fun addTimetableSlot(subjectId: Int, day: Int, start: String, end: String, room: String, weight: Int = 1) = viewModelScope.launch {
         dao.insertSlot(TimetableSlot(subjectId = subjectId, dayOfWeek = day, startTime = start, endTime = end, roomOrLab = room, weight = weight))
+        DailyReminderWorker.scheduleTodaysLectureReminders(getApplication())
         triggerAutoLocalBackup()
     }
 
-    fun deleteSlot(slot: TimetableSlot) = viewModelScope.launch { dao.deleteSlot(slot) }
+    fun deleteSlot(slot: TimetableSlot) = viewModelScope.launch {
+        dao.deleteSlot(slot)
+        DailyReminderWorker.scheduleTodaysLectureReminders(getApplication())
+        triggerAutoLocalBackup()
+    }
 
     fun logAttendance(subjectId: Int, timeSlot: String, status: AttendanceStatus, weight: Int = 1, note: String = "", date: LocalDate = selectedDate.value) = viewModelScope.launch {
         if (checkOrNotifyLocked(date.toEpochDay())) return@launch
@@ -779,8 +784,26 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun loadMuSem6Preset(onDone: (String) -> Unit = {}) = viewModelScope.launch {
+        val existingSem6 = dao.getAllSubjectsOnce().filter { it.semester == 6 }
+        if (existingSem6.isNotEmpty()) {
+            setSemester(6)
+            onDone("Switched to Sem 6 (${existingSem6.size} subjects already configured)")
+            return@launch
+        }
+        val sem6Subjects = listOf(
+            Subject(name = "Network & System Security", code = "CSC601", type = SubjectType.THEORY, targetPercentage = 75, credits = 3, semester = 6),
+            Subject(name = "Blockchain Technology", code = "CSC602", type = SubjectType.THEORY, targetPercentage = 75, credits = 3, semester = 6),
+            Subject(name = "IoT Architecture & Protocols", code = "CSC603", type = SubjectType.THEORY, targetPercentage = 75, credits = 3, semester = 6),
+            Subject(name = "Program Elective - II", code = "CSDLO601", type = SubjectType.THEORY, targetPercentage = 75, credits = 3, semester = 6),
+            Subject(name = "Open Elective - I", code = "ILO601", type = SubjectType.THEORY, targetPercentage = 75, credits = 3, semester = 6),
+            Subject(name = "Cyber Security & Blockchain Lab", code = "CSL601", type = SubjectType.PRACTICAL, targetPercentage = 75, credits = 1, semester = 6),
+            Subject(name = "IoT & Cloud Computing Lab", code = "CSL602", type = SubjectType.PRACTICAL, targetPercentage = 75, credits = 1, semester = 6),
+            Subject(name = "Mini Project - 2B", code = "CSM601", type = SubjectType.PRACTICAL, targetPercentage = 75, credits = 2, semester = 6)
+        )
+        sem6Subjects.forEach { dao.insertSubject(it) }
+        setSemester(6)
         triggerAutoLocalBackup()
-        onDone("MU Sem 6 preset ready")
+        onDone("Loaded ${sem6Subjects.size} MU Sem 6 subjects!")
     }
 
     fun resetSemester(onDone: (String) -> Unit = {}) = viewModelScope.launch {

@@ -65,6 +65,7 @@ fun TodayScreen(
     val allSlots by viewModel.allSlots.collectAsState()
     val allLogs by viewModel.logs.collectAsState()
     val analytics by viewModel.subjectAnalytics.collectAsState()
+    val checklistItems by viewModel.checklist.collectAsState()
     val report by viewModel.homeReport.collectAsState()
     val heatMap by viewModel.dayHeatMap.collectAsState()
 
@@ -753,6 +754,82 @@ fun TodayScreen(
                         }
                     }) {
                         Text("Mark Remaining Classes as Holiday / Cancelled", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                    }
+                }
+            }
+        }
+
+        // 7B. PENDING LABS & ASSIGNMENTS OVERVIEW CARD
+        if (checklistItems.isNotEmpty()) {
+            val totalTasks = checklistItems.size
+            val checkedTasks = checklistItems.count { it.isCompleted || it.title.contains("|3]") }
+            val pendingBySub = subjects.mapNotNull { sub ->
+                val subTasks = checklistItems.filter { it.subjectId == sub.id }
+                val pending = subTasks.count { !it.isCompleted && !it.title.contains("|3]") }
+                if (pending > 0) Triple(sub, pending, subTasks.size) else null
+            }
+            if (pendingBySub.isNotEmpty()) {
+                item {
+                    Surface(
+                        Modifier.fillMaxWidth().border(0.6.dp, Color(0xFF06B6D4).copy(alpha = 0.35f), RoundedCornerShape(20.dp)),
+                        shape = RoundedCornerShape(20.dp),
+                        color = SurfaceCard
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Box(
+                                        Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF06B6D4).copy(alpha = 0.16f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(Icons.Default.AssignmentTurnedIn, null, tint = Color(0xFF22D3EE), modifier = Modifier.size(16.dp))
+                                    }
+                                    Column {
+                                        Text("Pending Lab & Assignments", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                        Text("$checkedTasks of $totalTasks signed off across semester", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                                    }
+                                }
+                                Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFF06B6D4).copy(alpha = 0.16f)) {
+                                    Text(
+                                        "${totalTasks - checkedTasks} left",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF22D3EE),
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(pendingBySub, key = { "lab_pend_${it.first.id}" }) { (sub, pendCnt, totCnt) ->
+                                    Surface(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .border(0.6.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
+                                            .clickable { onOpenSubject(sub.id) },
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = ElevatedPill
+                                    ) {
+                                        Row(
+                                            Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Text(sub.name, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                                            Text(
+                                                "$pendCnt/$totCnt",
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color(0xFFFBBF24)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
