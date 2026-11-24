@@ -166,7 +166,7 @@ fun AcademicsScreen(
                 val ovPctNow = if (totCondNow == 0) 100f else (totAttNow * 100f / totCondNow)
                 canvas.drawRoundRect(margin, y, pageWidth - margin, y + 42f, 8f, 8f, boxPaint)
                 canvas.drawText(
-                    String.format(Locale.US, "Overall Attendance: %.1f%% (%d / %d sessions)", ovPctNow, totAttNow, totCondNow),
+                    String.format(Locale.US, "Overall Attendance: %.1f%% (%d / %d classes)", ovPctNow, totAttNow, totCondNow),
                     margin + 12f,
                     y + 17f,
                     subTitlePaint
@@ -970,7 +970,7 @@ fun AcademicsScreen(
                                     "MISSED" -> "Missed"
                                     "DUTY_LEAVE" -> "Events"
                                     "SWAPPED" -> "Swapped"
-                                    else -> "All Sessions"
+                                    else -> "All Classes"
                                 },
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold,
@@ -1086,10 +1086,10 @@ fun AcademicsScreen(
                         ) {
                             Text(
                                 when (activeFilter) {
-                                    "ATTENDED" -> "No attended sessions found."
+                                    "ATTENDED" -> "No attended classes found."
                                     "MISSED" -> "Zero missed classes — clean record!"
                                     "SWAPPED" -> "No lecture swaps recorded."
-                                    else -> "No sessions found."
+                                    else -> "No classes found."
                                 },
                                 color = Color(0xFF8E9BAE),
                                 fontSize = 13.sp

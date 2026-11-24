@@ -229,7 +229,7 @@ fun TodayScreen(
                                 color = accent
                             )
                             Text(
-                                "${report.totalAttendedHrs} / ${report.totalConductedHrs} sessions • ${if (isSafe) "On Track (75%+)" else "Below 75% Target"}",
+                                "${report.totalAttendedHrs} / ${report.totalConductedHrs} classes • ${if (isSafe) "On Track (75%+)" else "Below 75% Target"}",
                                 fontSize = 12.sp,
                                 color = Color(0xFF8E9BAE)
                             )
@@ -746,7 +746,7 @@ fun TodayScreen(
                 ) {
                     Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("No scheduled classes on this day", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-                        Text("Tap + Extra Class above to log an ad-hoc session", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                        Text("Tap + Extra Class above to log an ad-hoc class", fontSize = 12.sp, color = Color(0xFF8E9BAE))
                     }
                 }
             }
@@ -1660,18 +1660,18 @@ fun TodayScreen(
                         val alreadyMissed = (curTot - curAtt).coerceAtLeast(0)
                         val remainingBunkBudget = (maxTotalMissAllowed - alreadyMissed).coerceAtLeast(0)
                         if (newPct >= tgt) {
-                            "Sem Bunk Budget: $remainingBunkBudget session(s) left (out of $addedHrs rem)"
+                            "Sem Bunk Budget: $remainingBunkBudget class(s) left (out of $addedHrs rem)"
                         } else {
                             "Even 100% attendance reaches ${String.format(Locale.ENGLISH, "%.1f%%", newPct)} (below $tgt%)"
                         }
                     }
                     newPct >= tgt -> {
                         val extraSkip = kotlin.math.floor((newAtt * 100.0 / tgt) - newTot).toInt().coerceAtLeast(0)
-                        if (extraSkip > 0) "Safe • Can still skip $extraSkip session(s)" else "On edge • 0 skip buffer"
+                        if (extraSkip > 0) "Safe • Can still skip $extraSkip class(s)" else "On edge • 0 skip buffer"
                     }
                     else -> {
                         val needAttend = kotlin.math.ceil(((tgt * newTot) - (100.0 * newAtt)) / (100.0 - tgt)).toInt().coerceAtLeast(1)
-                        "Below $tgt% • Attend next $needAttend session(s) to recover"
+                        "Below $tgt% • Attend next $needAttend class(s) to recover"
                     }
                 }
                 SimRow(
@@ -1715,8 +1715,8 @@ fun TodayScreen(
                             if (simulatedDates.isNotEmpty()) {
                                 val firstStr = simulatedDates.first().format(DateTimeFormatter.ofPattern("d MMM"))
                                 val lastStr = simulatedDates.last().format(DateTimeFormatter.ofPattern("d MMM"))
-                                if (firstStr == lastStr) "Simulating $firstStr ($totalSimHours sessions)"
-                                else "Simulating $firstStr → $lastStr ($totalSimHours sessions)"
+                                if (firstStr == lastStr) "Simulating $firstStr ($totalSimHours classes)"
+                                else "Simulating $firstStr → $lastStr ($totalSimHours classes)"
                             } else "No scheduled classes in range",
                             color = Color(0xFFA5B4FC),
                             fontSize = 12.sp,

@@ -353,7 +353,7 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                                     Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(subCalDate!!.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy")), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
                                         if (selLogs.isEmpty()) {
-                                            Text("No session recorded on this date.", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                                            Text("No class recorded on this date.", fontSize = 11.sp, color = Color(0xFF8E9BAE))
                                         } else {
                                             selLogs.forEach { lg ->
                                                 val isExtraSwap = lg.status == AttendanceStatus.SUBSTITUTE || lg.note.startsWith("Swapped from", ignoreCase = true)
@@ -380,7 +380,7 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                     Surface(Modifier.fillMaxWidth().border(0.5.dp, CardBorder, RoundedCornerShape(22.dp)), shape = RoundedCornerShape(22.dp), color = CardDark) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text("Next sessions", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Text("Next classes", color = Color.White, fontWeight = FontWeight.SemiBold)
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     FilledTonalIconButton(onClick = { if (nextClasses > 1) nextClasses-- }, modifier = Modifier.size(32.dp)) { Text("-", fontWeight = FontWeight.Bold) }
                                     Text("$nextClasses", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
@@ -425,7 +425,7 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                 item {
                     Surface(Modifier.fillMaxWidth().border(0.5.dp, CardBorder, RoundedCornerShape(20.dp)), shape = RoundedCornerShape(20.dp), color = CardDark) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("Upcoming sessions", fontWeight = FontWeight.Bold, color = Color.White)
+                            Text("Upcoming classes", fontWeight = FontWeight.Bold, color = Color.White)
                             upcomingDates.forEach { (d, time) -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(d.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy")), fontSize = 13.sp, color = Color.White); Text(time, fontSize = 13.sp, color = Color(0xFF8E9BAE)) } }
                         }
                     }
@@ -620,7 +620,7 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
 
                     if (filteredSubLogs.isEmpty()) {
                         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                            Text("No sessions found for this filter.", color = Color(0xFF8E9BAE), fontSize = 13.sp)
+                            Text("No classes found for this filter.", color = Color(0xFF8E9BAE), fontSize = 13.sp)
                         }
                     } else {
                         Surface(
@@ -878,7 +878,7 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                                 Icons.Outlined.Lock,
                                 Color(0xFF10B981),
                                 "Re-lock immediately",
-                                "End temporary 10-minute edit session now"
+                                "End temporary 10-minute edit class now"
                             ) {
                                 viewModel.revokeTemporaryUnlock()
                                 statusMsg = "Attendance lock re-enabled"

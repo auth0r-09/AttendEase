@@ -180,7 +180,7 @@ fun SubjectsScreen(
                                     Text("${if (item.subject.type == SubjectType.PRACTICAL) "Lab" else "Theory"} • ${item.subject.credits} Cr", fontSize = 12.sp, color = Color(0xFF8E9BAE))
                                 }
                                 Text(
-                                    "${item.attended}/${item.totalConducted} sessions • ${item.recoveryDateText ?: item.advisoryText}",
+                                    "${item.attended}/${item.totalConducted} classes • ${item.recoveryDateText ?: item.advisoryText}",
                                     fontSize = 12.sp,
                                     color = statusCol,
                                     maxLines = 1
@@ -247,7 +247,7 @@ fun SubjectsScreen(
             title = { Text("Delete ${sub.name}?", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("This will permanently remove ${sub.name}${if (sub.code.isNotBlank()) " (${sub.code})" else ""} along with its timetable slots and ${subStat?.totalConducted ?: 0} logged session(s).")
+                    Text("This will permanently remove ${sub.name}${if (sub.code.isNotBlank()) " (${sub.code})" else ""} along with its timetable slots and ${subStat?.totalConducted ?: 0} logged class(s).")
                     Text("This action cannot be undone unless you have a JSON backup.", fontSize = 12.sp, color = Color(0xFF8E9BAE))
                 }
             },
