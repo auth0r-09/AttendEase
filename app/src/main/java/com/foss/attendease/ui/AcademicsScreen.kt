@@ -1267,7 +1267,7 @@ fun AcademicsScreen(
                 }
             }
         }
-    
+    }
 
     // MU NEP 2020 Marks Dialog (All Subjects + Auto-Max-Marks + Emerald Indicator)
     if (showAddScore) {
@@ -1635,8 +1635,6 @@ fun AcademicsScreen(
             }
         )
     }
-
-        }
 }
 
 @Composable
