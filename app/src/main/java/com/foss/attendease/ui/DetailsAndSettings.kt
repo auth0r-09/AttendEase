@@ -545,7 +545,6 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
         }
     }
 
-    var showCatchUpDialog by remember { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> if (uri != null) viewModel.exportBackup(uri) { statusMsg = it } }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) viewModel.importBackup(uri) { statusMsg = it } }
@@ -599,15 +598,6 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                                     modifier = Modifier.weight(1f)
                                 )
                             }
-                        }
-                        HorizontalDivider(color = CardBorder)
-                        SettingsActionRow(Icons.Outlined.PlaylistAddCheck, AccentPurple, "Quick Catch-Up (Mid-Sem Baseline)", "Sync attended & conducted hours from your college portal") {
-                            if (analytics.isNotEmpty()) showCatchUpDialog = true
-                            else statusMsg = "Add at least one subject first."
-                        }
-                        HorizontalDivider(color = CardBorder)
-                        SettingsActionRow(Icons.Outlined.AutoAwesome, Color(0xFF38BDF8), "Load MU Sem 6 Preset", "Auto-populate NEP 2020 CSE (Cyber Security & IoT) Sem 6 subjects") {
-                            viewModel.loadMuSem6Preset { statusMsg = it }
                         }
                         HorizontalDivider(color = CardBorder)
                         SettingsActionRow(Icons.Outlined.School, RedMiss, "Start new semester", "Clear current semester subjects, slots & logs to start fresh") { confirmReset = true }
@@ -742,7 +732,6 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                 val prefs = remember { context.getSharedPreferences("attendease_prefs", android.content.Context.MODE_PRIVATE) }
                 var morningEnabled by remember { mutableStateOf(prefs.getBoolean("morning_briefing_enabled", true)) }
                 var eveningEnabled by remember { mutableStateOf(prefs.getBoolean("evening_reminder_enabled", true)) }
-                var lectureEndEnabled by remember { mutableStateOf(prefs.getBoolean("lecture_end_prompt_enabled", true)) }
                 val scope = rememberCoroutineScope()
 
                 Surface(Modifier.fillMaxWidth().border(0.5.dp, CardBorder, RoundedCornerShape(20.dp)), shape = RoundedCornerShape(20.dp), color = CardDark) {
@@ -758,18 +747,7 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                                 com.foss.attendease.utils.DailyReminderWorker.scheduleAllReminders(context, forceUpdate = true)
                             })
                         }
-                        HorizontalDivider(color = CardBorder)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                                Text("Lecture-End Quick-Log Prompts", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Text("Sends Present / Absent buttons 5 min before each lecture ends", fontSize = 12.sp, color = Color(0xFF8E9BAE))
-                            }
-                            Switch(checked = lectureEndEnabled, onCheckedChange = {
-                                lectureEndEnabled = it
-                                prefs.edit().putBoolean("lecture_end_prompt_enabled", it).apply()
-                                if (it) com.foss.attendease.utils.DailyReminderWorker.scheduleTodaysLectureReminders(context)
-                            })
-                        }
+
                         HorizontalDivider(color = CardBorder)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f).padding(end = 8.dp)) {
@@ -789,14 +767,7 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                                 statusMsg = "Morning Briefing sent to your status bar!"
                             }
                         }
-                        HorizontalDivider(color = CardBorder)
-                        SettingsActionRow(Icons.Outlined.NotificationsActive, GreenOk, "Preview Quick-Log Notification", "Test marking Present/Absent from the status bar") {
-                            val first = analytics.firstOrNull()
-                            if (first != null) {
-                                AttendanceActionReceiver.sendInteractiveClassNotification(context, first.subject.id, first.subject.name, "Now", first.advisoryText)
-                                statusMsg = "Interactive notification sent to your status bar!"
-                            } else statusMsg = "Add at least one subject first to test reminders."
-                        }
+
                         HorizontalDivider(color = CardBorder)
                         SettingsActionRow(Icons.Outlined.Settings, Color(0xFF8E9BAE), "System Notification Settings", "Allow reminders & evening alerts in Android settings") {
                             context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply { putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName) })
@@ -833,80 +804,6 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                 }
             }
         }
-    }
-
-    if (showCatchUpDialog && analytics.isNotEmpty()) {
-        var selectedIdx by remember { mutableIntStateOf(0) }
-        val activeItem = analytics[selectedIdx.coerceIn(0, analytics.lastIndex)]
-        val subLogs = remember(allLogs, activeItem.subject.id) {
-            allLogs.filter { it.subjectId == activeItem.subject.id }
-        }
-        val curAtt = remember(subLogs) {
-            subLogs.filter { it.status.countsAsPresent }.sumOf { it.weight }
-        }
-        val curCond = remember(subLogs) {
-            subLogs.filter { it.status != AttendanceStatus.CANCELLED }.sumOf { it.weight }
-        }
-        var attText by remember(selectedIdx, curAtt) { mutableStateOf(curAtt.toString()) }
-        var condText by remember(selectedIdx, curCond) { mutableStateOf(curCond.toString()) }
-
-        AlertDialog(
-            onDismissRequest = { showCatchUpDialog = false },
-            containerColor = CardDark,
-            title = { Text("Quick Catch-Up Baseline", color = Color.White, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        "Enter current attended & conducted hours from your college portal to calibrate this subject:",
-                        fontSize = 12.sp,
-                        color = Color(0xFF8E9BAE)
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        analytics.forEachIndexed { idx, item ->
-                            FilterChip(
-                                selected = selectedIdx == idx,
-                                onClick = { selectedIdx = idx },
-                                label = { Text(item.subject.name.take(14), fontSize = 11.sp) }
-                            )
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedTextField(
-                            value = attText,
-                            onValueChange = { attText = it.filter { c -> c.isDigit() } },
-                            label = { Text("Attended Hrs") },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f)
-                        )
-                        OutlinedTextField(
-                            value = condText,
-                            onValueChange = { condText = it.filter { c -> c.isDigit() } },
-                            label = { Text("Conducted Hrs") },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val att = attText.toIntOrNull() ?: 0
-                    val cond = condText.toIntOrNull() ?: 0
-                    if (cond >= att && cond > 0) {
-                        viewModel.applyPortalBaseline(activeItem.subject.id, att, cond) { statusMsg = it }
-                        showCatchUpDialog = false
-                    } else {
-                        statusMsg = "Conducted hours must be >= Attended hours"
-                    }
-                }) { Text("Apply Baseline", color = GreenOk, fontWeight = FontWeight.Bold) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showCatchUpDialog = false }) { Text("Cancel", color = Color(0xFF8E9BAE)) }
-            }
-        )
     }
 
     if (confirmReset) {
