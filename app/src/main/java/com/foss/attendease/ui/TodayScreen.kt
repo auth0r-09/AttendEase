@@ -1690,276 +1690,250 @@ fun TodayScreen(
         val riskCount = simRows.size - safeCount
         val totalSimHours = simRows.sumOf { it.simHours }
 
+        val overallCurPct = if (report.totalConductedHrs > 0) (report.totalAttendedHrs * 100f) / report.totalConductedHrs else 0f
+        val overallNewConducted = report.totalConductedHrs + totalSimHours
+        val overallNewAttended = when (plannerMode) {
+            0 -> report.totalAttendedHrs
+            else -> report.totalAttendedHrs + totalSimHours
+        }
+        val overallNewPct = if (overallNewConducted > 0) (overallNewAttended * 100f) / overallNewConducted else overallCurPct
+        val overallSafe = overallNewPct >= 75f
+
         ModalBottomSheet(
             onDismissRequest = { showPlanner = false },
             sheetState = plannerSheetState,
-            containerColor = Color(0xFF151A26),
-            dragHandle = { BottomSheetDefaults.DragHandle(color = Color(0xFF475569)) }
+            containerColor = OledBg,
+            dragHandle = { BottomSheetDefaults.DragHandle(color = Color(0xFF334155)) }
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = 24.dp),
+                    .padding(bottom = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Header
+                // 1. Minimal Header + Overall Impact Pill
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Attendance Simulator", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                        Text("Planner", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 22.sp)
                         Text(
                             if (simulatedDates.isNotEmpty()) {
                                 val firstStr = simulatedDates.first().format(DateTimeFormatter.ofPattern("d MMM"))
                                 val lastStr = simulatedDates.last().format(DateTimeFormatter.ofPattern("d MMM"))
-                                if (firstStr == lastStr) "Simulating $firstStr ($totalSimHours classes)"
-                                else "Simulating $firstStr → $lastStr ($totalSimHours classes)"
-                            } else "No scheduled classes in range",
-                            color = Color(0xFFA5B4FC),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
+                                val rangeStr = if (firstStr == lastStr) firstStr else "$firstStr – $lastStr"
+                                "$rangeStr • $totalSimHours ${if (totalSimHours == 1) "class" else "classes"}"
+                            } else "No classes in range",
+                            color = Color(0xFF8E9BAE),
+                            fontSize = 12.sp
                         )
                     }
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = (if (riskCount == 0) EmeraldSafe else CoralRisk).copy(alpha = 0.16f)
+                        shape = RoundedCornerShape(12.dp),
+                        color = (if (overallSafe) EmeraldSafe else CoralRisk).copy(alpha = 0.14f),
+                        border = androidx.compose.foundation.BorderStroke(0.5.dp, (if (overallSafe) EmeraldSafe else CoralRisk).copy(alpha = 0.4f))
                     ) {
                         Text(
-                            if (riskCount == 0) "ALL SAFE" else "$riskCount AT RISK",
-                            color = if (riskCount == 0) EmeraldSafe else CoralRisk,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                            String.format(Locale.US, "%.1f%% → %.1f%%", overallCurPct, overallNewPct),
+                            color = if (overallSafe) EmeraldSafe else CoralRisk,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                         )
                     }
                 }
 
-                // 3-Mode Switcher: Skip vs Recovery vs Full Sem Budget
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(0 to "What If I Skip", 1 to "Recovery", 2 to "Full Sem").forEach { (mIdx, mLabel) ->
-                        FilterChip(
-                            selected = plannerMode == mIdx,
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                plannerMode = mIdx
-                            },
-                            label = { Text(mLabel, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(11.dp)
-                        )
-                    }
-                }
-
-                // Controls Card
+                // 2. Clean Segmented Mode Bar
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFF1C2232),
-                    modifier = Modifier.fillMaxWidth().border(0.5.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+                    shape = RoundedCornerShape(14.dp),
+                    color = SurfaceCard,
+                    modifier = Modifier.fillMaxWidth().border(0.5.dp, HairlineBorder, RoundedCornerShape(14.dp))
                 ) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (plannerMode == 2) {
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column {
-                                    Text("Semester End Date", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-                                    Text(
-                                        semEndDate.format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH)),
-                                        fontSize = 12.sp,
-                                        color = Color(0xFFA5B4FC)
-                                    )
-                                }
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Surface(
-                                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            viewModel.setSemesterEndDate(semEndDate.minusWeeks(1))
-                                        },
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = ElevatedPill
-                                    ) {
-                                        Text("-1 Wk", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White, modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp))
+                    Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf(0 to "Skip", 1 to "Attend", 2 to "Sem Budget").forEach { (mIdx, mLabel) ->
+                            val active = plannerMode == mIdx
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (active) IndigoAccent else Color.Transparent)
+                                    .clickable {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        plannerMode = mIdx
                                     }
-                                    Surface(
-                                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            viewModel.setSemesterEndDate(semEndDate.plusWeeks(1))
-                                        },
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = ElevatedPill
-                                    ) {
-                                        Text("+1 Wk", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White, modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp))
-                                    }
-                                }
-                            }
-                            Text(
-                                "Projects full attendance through ${simulatedDates.size} remaining college days to show your total semester bunk budget.",
-                                fontSize = 11.sp,
-                                color = Color(0xFF8E9BAE)
-                            )
-                        } else {
-                            // Start From Row
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("Start from", fontSize = 12.sp, color = Color(0xFF9AA4B8))
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    listOf(0 to "Today", 1 to "Tomorrow", 2 to "+2 Days").forEach { (off, lbl) ->
-                                        Surface(
-                                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable {
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                startOffsetDays = off
-                                            },
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = if (startOffsetDays == off) Color(0xFFA5B4FC) else ElevatedPill
-                                        ) {
-                                            Text(
-                                                lbl,
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = if (startOffsetDays == off) Color(0xFF0F172A) else Color.White,
-                                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Days Stepper
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                    .padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    if (plannerMode == 1) "Days to attend" else "Days to skip",
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color.White
-                                )
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Surface(
-                                        modifier = Modifier.size(30.dp).clip(CircleShape).clickable {
-                                            if (daysCount > 1) {
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                daysCount--
-                                            }
-                                        },
-                                        color = ElevatedPill
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Text("−", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                        }
-                                    }
-                                    Text(
-                                        "$daysCount ${if (daysCount == 1) "day" else "days"}",
-                                        color = Color.White,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp
-                                    )
-                                    Surface(
-                                        modifier = Modifier.size(30.dp).clip(CircleShape).clickable {
-                                            if (daysCount < 14) {
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                daysCount++
-                                            }
-                                        },
-                                        color = ElevatedPill
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Text("+", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                        }
-                                    }
-                                }
-                            }
-
-                            // College Days Toggle
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("Skip weekends / off-days automatically", fontSize = 12.sp, color = Color(0xFF9AA4B8))
-                                Switch(
-                                    checked = collegeDaysOnly,
-                                    onCheckedChange = { collegeDaysOnly = it }
+                                    mLabel,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (active) Color.White else Color(0xFF8E9BAE)
                                 )
                             }
                         }
                     }
                 }
 
-                // Projected Subject Breakdown List
-                LazyColumn(contentPadding = PaddingValues(bottom = 36.dp), 
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 310.dp),
+                // 3. Compact Single-Row Control Bar
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = SurfaceCard,
+                    modifier = Modifier.fillMaxWidth().border(0.5.dp, HairlineBorder, RoundedCornerShape(14.dp))
+                ) {
+                    if (plannerMode == 2) {
+                        Row(
+                            Modifier.padding(horizontal = 14.dp, vertical = 10.dp).fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text("Sem End", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                                Text(
+                                    semEndDate.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Box(
+                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(ElevatedPill).clickable {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        viewModel.setSemesterEndDate(semEndDate.minusWeeks(1))
+                                    }.padding(horizontal = 10.dp, vertical = 6.dp)
+                                ) { Text("−1w", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White) }
+                                Box(
+                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(ElevatedPill).clickable {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        viewModel.setSemesterEndDate(semEndDate.plusWeeks(1))
+                                    }.padding(horizontal = 10.dp, vertical = 6.dp)
+                                ) { Text("+1w", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White) }
+                            }
+                        }
+                    } else {
+                        Row(
+                            Modifier.padding(horizontal = 12.dp, vertical = 9.dp).fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf(0 to "Today", 1 to "Tomorrow").forEach { (off, lbl) ->
+                                    val sel = startOffsetDays == off
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(if (sel) ElevatedPill else Color.Transparent)
+                                            .border(0.5.dp, if (sel) Color(0xFF475569) else Color.Transparent, RoundedCornerShape(8.dp))
+                                            .clickable {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                startOffsetDays = off
+                                            }
+                                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    ) {
+                                        Text(lbl, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (sel) Color.White else Color(0xFF8E9BAE))
+                                    }
+                                }
+                            }
+
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(
+                                    modifier = Modifier.size(28.dp).clip(CircleShape).background(ElevatedPill).clickable {
+                                        if (daysCount > 1) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            daysCount--
+                                        }
+                                    },
+                                    contentAlignment = Alignment.Center
+                                ) { Text("−", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+
+                                Text(
+                                    "$daysCount ${if (daysCount == 1) "day" else "days"}",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp
+                                )
+
+                                Box(
+                                    modifier = Modifier.size(28.dp).clip(CircleShape).background(ElevatedPill).clickable {
+                                        if (daysCount < 14) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            daysCount++
+                                        }
+                                    },
+                                    contentAlignment = Alignment.Center
+                                ) { Text("+", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+                            }
+                        }
+                    }
+                }
+
+                // 4. Minimal Subject Impact List
+                LazyColumn(
+                    contentPadding = PaddingValues(bottom = 36.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 340.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(simRows) { row ->
                         val accent = if (row.isSafe) EmeraldSafe else CoralRisk
-                        val curStr = row.curPct?.let { String.format(Locale.ENGLISH, "%.1f%%", it) } ?: "—"
-                        val newStr = row.newPct?.let { String.format(Locale.ENGLISH, "%.1f%%", it) } ?: "—"
+                        val curStr = row.curPct?.let { String.format(Locale.US, "%.0f%%", it) } ?: "—"
+                        val newStr = row.newPct?.let { String.format(Locale.US, "%.1f%%", it) } ?: "—"
                         val delta = if (row.curPct != null && row.newPct != null) row.newPct - row.curPct else 0f
                         val deltaStr = when {
-                            delta > 0.05f -> String.format(Locale.ENGLISH, "+%.1f%%", delta)
-                            delta < -0.05f -> String.format(Locale.ENGLISH, "%.1f%%", delta)
-                            else -> "0.0%"
+                            delta > 0.05f -> String.format(Locale.US, "+%.1f%%", delta)
+                            delta < -0.05f -> String.format(Locale.US, "%.1f%%", delta)
+                            else -> "0%"
                         }
 
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = Color(0xFF1C2232),
-                            modifier = Modifier.fillMaxWidth().border(0.5.dp, accent.copy(alpha = 0.30f), RoundedCornerShape(14.dp))
+                            color = SurfaceCard,
+                            modifier = Modifier.fillMaxWidth().border(0.5.dp, HairlineBorder, RoundedCornerShape(14.dp))
                         ) {
-                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Row(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
+                            Row(
+                                Modifier.padding(horizontal = 14.dp, vertical = 12.dp).fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(Modifier.weight(1f).padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
                                         row.name,
                                         color = Color.White,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         fontSize = 14.sp,
-                                        modifier = Modifier.weight(1f),
                                         maxLines = 1,
                                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Text("$curStr → $newStr", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                        if (row.simHours > 0) {
-                                            Surface(shape = RoundedCornerShape(6.dp), color = accent.copy(alpha = 0.15f)) {
-                                                Text(
-                                                    deltaStr,
-                                                    color = accent,
-                                                    fontSize = 10.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                                )
-                                            }
-                                        }
-                                    }
+                                    Text(
+                                        row.statusText,
+                                        fontSize = 11.sp,
+                                        color = if (row.isSafe) Color(0xFF8E9BAE) else CoralRisk,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                    )
                                 }
-                                Row(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(row.statusText, fontSize = 11.sp, color = accent, fontWeight = FontWeight.Medium)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     if (row.simHours > 0) {
                                         Text(
-                                            if (plannerMode == 2) "${row.simHours}h rem" else if (plannerMode == 1) "+${row.simHours}h attended" else "+${row.simHours}h missed",
+                                            deltaStr,
+                                            color = accent,
                                             fontSize = 11.sp,
-                                            color = Color(0xFF8E9BAE)
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(accent.copy(alpha = 0.14f))
+                                                .padding(horizontal = 6.dp, vertical = 2.dp)
                                         )
                                     }
+                                    Text(
+                                        "$curStr → $newStr",
+                                        color = if (row.simHours > 0) accent else Color(0xFF94A3B8),
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp
+                                    )
                                 }
                             }
                         }
