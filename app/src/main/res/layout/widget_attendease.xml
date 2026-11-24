@@ -25,7 +25,7 @@
             android:layout_weight="1"
             android:letterSpacing="0.08"
             android:text="NEXT CLASS"
-            android:textColor="#7D8BA1"
+            android:textColor="#CBD5E1"
             android:textSize="10sp"
             android:textStyle="bold" />
 
@@ -50,7 +50,7 @@
             android:layout_marginLeft="6dp"
             android:gravity="center"
             android:text="↻"
-            android:textColor="#64748B"
+            android:textColor="#CBD5E1"
             android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -77,7 +77,7 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="09:30–11:30 • Subj 88%"
-        android:textColor="#94A3B8"
+        android:textColor="#E2E8F0"
         android:textSize="12sp" />
 
     <!-- Slim Attendance Progress Bar -->
@@ -89,7 +89,7 @@
         android:layout_marginTop="10dp"
         android:max="100"
         android:progress="85"
-        android:progressBackgroundTint="#1E293B"
+        android:progressBackgroundTint="#38FFFFFF"
         android:progressTint="#34D399" />
 
     <!-- Pill Action Buttons -->
