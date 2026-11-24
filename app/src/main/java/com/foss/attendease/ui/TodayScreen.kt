@@ -74,6 +74,8 @@ fun TodayScreen(
     var visibleMonth by remember(activeDate) { mutableStateOf(YearMonth.from(activeDate)) }
     var showPlanner by remember { mutableStateOf(false) }
     var showExtraClassDialog by remember { mutableStateOf(false) }
+    var showHolidayExtraPrompt by remember { mutableStateOf(false) }
+    var showHolidaySlots by remember(activeDate) { mutableStateOf(false) }
     var swapSource by remember { mutableStateOf<Pair<TimetableSlot, Subject>?>(null) }
 
     val tsContext = androidx.compose.ui.platform.LocalContext.current
@@ -592,8 +594,13 @@ fun TodayScreen(
                     Text("✓ Present • ✕ Absent • ⇄ Swap", fontSize = 11.sp, color = Color(0xFF8E9BAE))
                 }
                 if (subjects.isNotEmpty()) {
+                    val isCurrentlyHoliday = heatMap[activeDate.toEpochDay()] == DayHeatStatus.CANCELLED ||
+                        dateLogs.any { it.status == AttendanceStatus.CANCELLED && it.note.startsWith("Holiday") }
                     FilledTonalButton(
-                        onClick = { showExtraClassDialog = true },
+                        onClick = {
+                            if (isCurrentlyHoliday) showHolidayExtraPrompt = true
+                            else showExtraClassDialog = true
+                        },
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = ElevatedPill,
                             contentColor = Color(0xFFA5B4FC)
@@ -607,8 +614,40 @@ fun TodayScreen(
             }
         }
 
-        // 6. SCHEDULED SLOTS
-        if (daySlots.isEmpty()) {
+        // 6. SCHEDULED SLOTS (COLLAPSED ON HOLIDAY)
+        val isDayHoliday = heatMap[activeDate.toEpochDay()] == DayHeatStatus.CANCELLED ||
+            dateLogs.any { it.status == AttendanceStatus.CANCELLED && it.note.startsWith("Holiday") }
+
+        if (isDayHoliday && daySlots.isNotEmpty() && !showHolidaySlots) {
+            item {
+                Surface(
+                    Modifier.fillMaxWidth().border(0.5.dp, HairlineBorder, RoundedCornerShape(20.dp)),
+                    shape = RoundedCornerShape(20.dp),
+                    color = SurfaceCard
+                ) {
+                    Column(
+                        Modifier.padding(18.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "${daySlots.size} scheduled ${if (daySlots.size == 1) "class" else "classes"} paused for Holiday",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White
+                        )
+                        Text(
+                            "0% impact on your attendance • Tap Edit above to undo",
+                            fontSize = 12.sp,
+                            color = Color(0xFF8E9BAE)
+                        )
+                        TextButton(onClick = { showHolidaySlots = true }) {
+                            Text("Show scheduled slots", fontSize = 12.sp, color = Color(0xFFA5B4FC))
+                        }
+                    }
+                }
+            }
+        } else if (daySlots.isEmpty()) {
             item {
                 Surface(
                     Modifier.fillMaxWidth().border(0.5.dp, HairlineBorder, RoundedCornerShape(20.dp)),
@@ -622,6 +661,15 @@ fun TodayScreen(
                 }
             }
         } else {
+            if (isDayHoliday && showHolidaySlots) {
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = { showHolidaySlots = false }) {
+                            Text("Hide scheduled slots", fontSize = 12.sp, color = Color(0xFFA5B4FC))
+                        }
+                    }
+                }
+            }
             items(daySlots, key = { "${it.id}_${it.startTime}_${it.subjectId}" }) { slot ->
                 val sub = subjectById[slot.subjectId]
                 val existing = logBySlotKey[slot.subjectId to slot.startTime]
@@ -673,6 +721,7 @@ fun TodayScreen(
 
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
+                                enabled = !isDayHoliday,
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     runWithAttendanceLock(activeDate, "Verify fingerprint to mark Present") { viewModel.logSlot(slot.subjectId, slot.startTime, AttendanceStatus.PRESENT, 1) }
@@ -686,6 +735,7 @@ fun TodayScreen(
                                 Text("Present", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                             Button(
+                                enabled = !isDayHoliday,
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     runWithAttendanceLock(activeDate, "Verify fingerprint to mark Absent") { viewModel.logSlot(slot.subjectId, slot.startTime, AttendanceStatus.ABSENT, 1) }
@@ -717,6 +767,7 @@ fun TodayScreen(
                                     else -> Color(0xFFE9D5FF)
                                 }
                                 FilledTonalButton(
+                                    enabled = !isDayHoliday,
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         runWithAttendanceLock(activeDate, "Verify fingerprint to swap or mark event") { swapSource = slot to sub }
@@ -735,82 +786,6 @@ fun TodayScreen(
                                     Icon(Icons.Default.SwapHoriz, "Swap", modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
                                     Text(if (isEvent) "Event" else "Swap", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 7B. PENDING LABS & ASSIGNMENTS OVERVIEW CARD
-        if (checklistItems.isNotEmpty()) {
-            val totalTasks = checklistItems.size
-            val checkedTasks = checklistItems.count { it.isCompleted || it.title.contains("|3]") }
-            val pendingBySub = subjects.mapNotNull { sub ->
-                val subTasks = checklistItems.filter { it.subjectId == sub.id }
-                val pending = subTasks.count { !it.isCompleted && !it.title.contains("|3]") }
-                if (pending > 0) Triple(sub, pending, subTasks.size) else null
-            }
-            if (pendingBySub.isNotEmpty()) {
-                item {
-                    Surface(
-                        Modifier.fillMaxWidth().border(0.6.dp, Color(0xFF06B6D4).copy(alpha = 0.35f), RoundedCornerShape(20.dp)),
-                        shape = RoundedCornerShape(20.dp),
-                        color = SurfaceCard
-                    ) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Box(
-                                        Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF06B6D4).copy(alpha = 0.16f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(Icons.Default.AssignmentTurnedIn, null, tint = Color(0xFF22D3EE), modifier = Modifier.size(16.dp))
-                                    }
-                                    Column {
-                                        Text("Pending Lab & Assignments", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                                        Text("$checkedTasks of $totalTasks signed off across semester", fontSize = 11.sp, color = Color(0xFF8E9BAE))
-                                    }
-                                }
-                                Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFF06B6D4).copy(alpha = 0.16f)) {
-                                    Text(
-                                        "${totalTasks - checkedTasks} left",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF22D3EE),
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
-                            }
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(pendingBySub, key = { "lab_pend_${it.first.id}" }) { (sub, pendCnt, totCnt) ->
-                                    Surface(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .border(0.6.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
-                                            .clickable { onOpenSubject(sub.id) },
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = ElevatedPill
-                                    ) {
-                                        Row(
-                                            Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            Text(sub.name, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-                                            Text(
-                                                "$pendCnt/$totCnt",
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = Color(0xFFFBBF24)
-                                            )
-                                        }
-                                    }
                                 }
                             }
                         }
@@ -1473,15 +1448,22 @@ fun TodayScreen(
 
         val simStartDate = remember(startOffsetDays) { LocalDate.now().plusDays(startOffsetDays.toLong()) }
 
-        // Compute simulated dates list
-        val simulatedDates = remember(simStartDate, daysCount, collegeDaysOnly, allSlots, plannerMode, semEndDate) {
+        val markedHolidayEpochs = remember(allLogs) {
+            allLogs.filter { it.status == AttendanceStatus.CANCELLED && it.note.startsWith("Holiday") }
+                .map { it.dateEpochDay }
+                .toSet()
+        }
+
+        // Compute simulated dates list (skipping marked Holidays automatically)
+        val simulatedDates = remember(simStartDate, daysCount, collegeDaysOnly, allSlots, plannerMode, semEndDate, markedHolidayEpochs) {
             val result = mutableListOf<LocalDate>()
             if (plannerMode == 2) {
                 var cursor = LocalDate.now().plusDays(1)
                 var guard = 0
                 while (!cursor.isAfter(semEndDate) && guard < 220) {
+                    val isHol = cursor.toEpochDay() in markedHolidayEpochs
                     val hasClasses = allSlots.any { it.dayOfWeek == cursor.dayOfWeek.value }
-                    if (hasClasses) result.add(cursor)
+                    if (hasClasses && !isHol) result.add(cursor)
                     cursor = cursor.plusDays(1)
                     guard++
                 }
@@ -1489,8 +1471,9 @@ fun TodayScreen(
                 var cursor = simStartDate
                 var guard = 0
                 while (result.size < daysCount && guard < 60) {
+                    val isHol = cursor.toEpochDay() in markedHolidayEpochs
                     val hasClasses = allSlots.any { it.dayOfWeek == cursor.dayOfWeek.value }
-                    if (!collegeDaysOnly || hasClasses) {
+                    if (!isHol && (!collegeDaysOnly || hasClasses)) {
                         result.add(cursor)
                     }
                     cursor = cursor.plusDays(1)
@@ -1854,6 +1837,7 @@ fun TodayScreen(
             }?.note?.removePrefix("Holiday:")?.trim() ?: ""
         }
         var holidayNote by remember(activeDate, alreadyHoliday) { mutableStateOf(existingNote) }
+        var holidayDays by remember(activeDate, alreadyHoliday) { mutableIntStateOf(1) }
         val presets = listOf(
             "🎉 Public Holiday",
             "🎪 College Fest",
@@ -1974,6 +1958,31 @@ fun TodayScreen(
                     }
                 }
 
+                if (!alreadyHoliday) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            "DURATION (FESTIVAL / EXAM BREAK)",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF64748B),
+                            letterSpacing = 0.8.sp
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(listOf(1 to "1 Day", 2 to "2 Days", 3 to "3 Days", 5 to "5 Days", 7 to "1 Week")) { (dVal, dLabel) ->
+                                FilterChip(
+                                    selected = holidayDays == dVal,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        holidayDays = dVal
+                                    },
+                                    label = { Text(dLabel, fontSize = 12.sp, fontWeight = FontWeight.Medium) },
+                                    shape = RoundedCornerShape(11.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
                 // Balanced Action Row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -2000,7 +2009,7 @@ fun TodayScreen(
                             if (alreadyHoliday) {
                                 viewModel.updateHolidayNote(activeDate, holidayNote)
                             } else {
-                                viewModel.toggleDayHoliday(activeDate, holidayNote)
+                                viewModel.toggleDayHoliday(activeDate, holidayNote, holidayDays)
                             }
                             showHolidayDialog = false
                         },
@@ -2012,7 +2021,11 @@ fun TodayScreen(
                         )
                     ) {
                         Text(
-                            if (alreadyHoliday) "Save Note" else "Mark Holiday",
+                            when {
+                                alreadyHoliday -> "Save Note"
+                                holidayDays > 1 -> "Mark $holidayDays Days Holiday"
+                                else -> "Mark Holiday"
+                            },
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
                         )
@@ -2020,6 +2033,44 @@ fun TodayScreen(
                 }
             }
         }
+    }
+
+    if (showHolidayExtraPrompt) {
+        AlertDialog(
+            onDismissRequest = { showHolidayExtraPrompt = false },
+            containerColor = SurfaceCard,
+            title = { Text("Holiday Active", color = Color.White, fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "This date is marked as a Holiday. Do you want to log an Extra Class while keeping regular classes marked as Holiday, or Undo Holiday first?",
+                    fontSize = 13.sp,
+                    color = Color(0xFF9AA4B8)
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showHolidayExtraPrompt = false
+                    showExtraClassDialog = true
+                }) {
+                    Text("Log Extra Class", color = Color(0xFFA5B4FC), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = {
+                        runWithAttendanceLock(activeDate, "Verify fingerprint to undo holiday") {
+                            viewModel.toggleDayHoliday(activeDate)
+                        }
+                        showHolidayExtraPrompt = false
+                    }) {
+                        Text("Undo Holiday", color = CoralRisk, fontWeight = FontWeight.SemiBold)
+                    }
+                    TextButton(onClick = { showHolidayExtraPrompt = false }) {
+                        Text("Cancel", color = Color(0xFF8E9BAE))
+                    }
+                }
+            }
+        )
     }
 }
 

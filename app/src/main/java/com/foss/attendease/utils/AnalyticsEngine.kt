@@ -75,7 +75,8 @@ object AnalyticsEngine {
                 else "Borderline • Attend next session"
             } else {
                 val mustAttend = ceil(((target * totalConducted - attended) / (1.0 - target)) - 1e-9).toInt().coerceAtLeast(1)
-                recoveryDateStr = predictRecoveryDate(subject.id, attended, totalConducted, target, slots)
+                val holidayEpochs = logs.filter { it.status == AttendanceStatus.CANCELLED && it.note.startsWith("Holiday") }.map { it.dateEpochDay }.toSet()
+                recoveryDateStr = predictRecoveryDate(subject.id, attended, totalConducted, target, slots, holidayEpochs)
                 "Attend next $mustAttend session(s) continuously for ${subject.targetPercentage}%"
             }
         }
@@ -151,11 +152,15 @@ object AnalyticsEngine {
         }
     }
 
-    private fun predictRecoveryDate(subjectId: Int, curAtt: Int, curTot: Int, target: Double, slots: List<TimetableSlot>): String? {
+    private fun predictRecoveryDate(subjectId: Int, curAtt: Int, curTot: Int, target: Double, slots: List<TimetableSlot>, holidayEpochs: Set<Long> = emptySet()): String? {
         val subSlots = slots.filter { it.subjectId == subjectId }
         if (subSlots.isEmpty()) return null
         var att = curAtt; var tot = curTot; var cursor = LocalDate.now().plusDays(1)
-        for (i in 1..90) {
+        for (i in 1..120) {
+            if (cursor.toEpochDay() in holidayEpochs) {
+                cursor = cursor.plusDays(1)
+                continue
+            }
             val dayWeight = subSlots.count { it.dayOfWeek == cursor.dayOfWeek.value }
             if (dayWeight > 0) {
                 att += dayWeight; tot += dayWeight

@@ -468,45 +468,60 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
         triggerAutoLocalBackup()
     }
 
-    fun toggleDayHoliday(date: LocalDate, customNote: String = "") = viewModelScope.launch {
-        if (checkOrNotifyLocked(date.toEpochDay())) return@launch
-        val epoch = date.toEpochDay()
+    fun toggleDayHoliday(date: LocalDate, customNote: String = "", daysCount: Int = 1) = viewModelScope.launch {
+        val cleanDays = daysCount.coerceIn(1, 14)
         val activeSem = _selectedSemester.value
-        val semSubIds = dao.getAllSubjectsOnce().filter { it.semester == activeSem }.map { it.id }.toSet()
-        val semExisting = dao.getAllLogsOnce().filter {
-            it.dateEpochDay == epoch && it.subjectId in semSubIds && it.note != "Portal Baseline"
+        val allSubs = dao.getAllSubjectsOnce()
+        val semSubIds = allSubs.filter { it.semester == activeSem }.map { it.id }.toSet()
+        val firstSemSubId = allSubs.firstOrNull { it.semester == activeSem }?.id
+        val allSlotsOnce = dao.getAllSlotsOnce()
+        val allLogsOnce = dao.getAllLogsOnce()
+
+        val firstEpoch = date.toEpochDay()
+        if (checkOrNotifyLocked(firstEpoch)) return@launch
+
+        val firstExisting = allLogsOnce.filter {
+            it.dateEpochDay == firstEpoch && it.subjectId in semSubIds && it.note != "Portal Baseline"
         }
-        val holidayLogs = semExisting.filter {
+        val firstHolidays = firstExisting.filter {
             it.status == AttendanceStatus.CANCELLED && it.note.startsWith("Holiday")
         }
-        if (holidayLogs.isNotEmpty()) {
-            // Undo holiday: remove all Holiday-cancelled entries for this date
-            holidayLogs.forEach { dao.deleteLog(it) }
+
+        if (firstHolidays.isNotEmpty() && cleanDays == 1) {
+            firstHolidays.forEach { dao.deleteLog(it) }
         } else {
             val clean = customNote.trim()
             val formattedNote = if (clean.isNotEmpty()) "Holiday: $clean" else "Holiday"
-            // Clear any prior Present/Absent/Swap logs on this date so the entire date is cleanly marked Holiday
-            semExisting.forEach { dao.deleteLog(it) }
-            val slots = dao.getAllSlotsOnce().filter { it.dayOfWeek == date.dayOfWeek.value && it.subjectId in semSubIds }
-            if (slots.isNotEmpty()) {
-                slots.forEach { sl ->
-                    dao.insertLog(
-                        AttendanceLog(
-                            subjectId = sl.subjectId,
-                            dateEpochDay = epoch,
-                            timeSlot = sl.startTime.substringBefore(" -").trim(),
-                            status = AttendanceStatus.CANCELLED,
-                            weight = 1,
-                            note = formattedNote
-                        )
-                    )
+            for (offset in 0 until cleanDays) {
+                val targetDate = date.plusDays(offset.toLong())
+                val epoch = targetDate.toEpochDay()
+                if (offset > 0 && isEpochLocked(epoch)) continue
+
+                val dayExisting = allLogsOnce.filter {
+                    it.dateEpochDay == epoch && it.subjectId in semSubIds && it.note != "Portal Baseline"
                 }
-            } else {
-                val targetSubId = dao.getAllSubjectsOnce().firstOrNull { it.semester == activeSem }?.id
-                if (targetSubId != null) {
+                dayExisting.forEach { dao.deleteLog(it) }
+
+                val slots = allSlotsOnce.filter {
+                    it.dayOfWeek == targetDate.dayOfWeek.value && it.subjectId in semSubIds
+                }
+                if (slots.isNotEmpty()) {
+                    slots.forEach { sl ->
+                        dao.insertLog(
+                            AttendanceLog(
+                                subjectId = sl.subjectId,
+                                dateEpochDay = epoch,
+                                timeSlot = sl.startTime.substringBefore(" -").trim(),
+                                status = AttendanceStatus.CANCELLED,
+                                weight = 1,
+                                note = formattedNote
+                            )
+                        )
+                    }
+                } else if (firstSemSubId != null) {
                     dao.insertLog(
                         AttendanceLog(
-                            subjectId = targetSubId,
+                            subjectId = firstSemSubId,
                             dateEpochDay = epoch,
                             timeSlot = "Holiday",
                             status = AttendanceStatus.CANCELLED,
