@@ -936,7 +936,7 @@ fun AcademicsScreen(
                         .fillMaxSize()
                         .statusBarsPadding()
                         .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     // 1. Clean Minimal Top Bar (No filler subtitle)
@@ -1100,7 +1100,7 @@ fun AcademicsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f),
-                            contentPadding = PaddingValues(bottom = 24.dp),
+                            contentPadding = PaddingValues(bottom = 72.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             items(groupedByDate, key = { it.first }) { (epochDay, dayLogs) ->
