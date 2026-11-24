@@ -449,11 +449,11 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
         val activeSem = _selectedSemester.value
         val semSubIds = dao.getAllSubjectsOnce().filter { it.semester == activeSem }.map { it.id }.toSet()
         val semExisting = existing.filter { it.subjectId in semSubIds && it.note != "Portal Baseline" }
-        val isSemHoliday = semExisting.isNotEmpty() && semExisting.all {
+        val holidayLogs = semExisting.filter {
             it.status == AttendanceStatus.CANCELLED && it.note.startsWith("Holiday")
         }
-        if (isSemHoliday) {
-            semExisting.forEach { dao.deleteLog(it) }
+        if (holidayLogs.isNotEmpty()) {
+            holidayLogs.forEach { dao.deleteLog(it) }
         } else {
             val clean = customNote.trim()
             val formattedNote = if (clean.isNotEmpty()) "Holiday: $clean" else "Holiday"
@@ -475,14 +475,15 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
                         )
                     )
                 }
-            } else if (slots.isEmpty()) {
-                val firstSub = dao.getAllSubjectsOnce().firstOrNull { it.semester == activeSem }
-                if (firstSub != null) {
+            } else {
+                val targetSubId = slots.firstOrNull()?.subjectId
+                    ?: dao.getAllSubjectsOnce().firstOrNull { it.semester == activeSem }?.id
+                if (targetSubId != null) {
                     dao.insertLog(
                         AttendanceLog(
-                            subjectId = firstSub.id,
+                            subjectId = targetSubId,
                             dateEpochDay = epoch,
-                            timeSlot = "All Day",
+                            timeSlot = "Holiday",
                             status = AttendanceStatus.CANCELLED,
                             weight = 0,
                             note = formattedNote

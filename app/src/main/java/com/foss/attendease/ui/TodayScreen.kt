@@ -346,7 +346,7 @@ fun TodayScreen(
         // 4. COLOR-RING CALENDAR
         if (showCalendar) {
             item {
-                val isHoliday = heatMap[activeDate.toEpochDay()] == DayHeatStatus.CANCELLED
+                val isHoliday = (heatMap[activeDate.toEpochDay()] == DayHeatStatus.CANCELLED || dateLogs.any { it.status == AttendanceStatus.CANCELLED && it.note.startsWith("Holiday") })
                 Surface(
                     Modifier.fillMaxWidth().border(0.5.dp, HairlineBorder, RoundedCornerShape(20.dp)),
                     shape = RoundedCornerShape(20.dp),
@@ -510,7 +510,7 @@ fun TodayScreen(
         }
 
         // 4B. ACTIVE HOLIDAY BANNER (VISIBLE EVEN WHEN CALENDAR IS COLLAPSED)
-        if (heatMap[activeDate.toEpochDay()] == DayHeatStatus.CANCELLED) {
+        if (heatMap[activeDate.toEpochDay()] == DayHeatStatus.CANCELLED || dateLogs.any { it.status == AttendanceStatus.CANCELLED && it.note.startsWith("Holiday") }) {
             item {
                 val activeHolidayNote = remember(allLogs, activeDate) {
                     allLogs.firstOrNull {
@@ -1861,7 +1861,7 @@ fun TodayScreen(
         }
     }
     if (showHolidayDialog) {
-        val alreadyHoliday = heatMap[activeDate.toEpochDay()] == DayHeatStatus.CANCELLED
+        val alreadyHoliday = (heatMap[activeDate.toEpochDay()] == DayHeatStatus.CANCELLED || dateLogs.any { it.status == AttendanceStatus.CANCELLED && it.note.startsWith("Holiday") })
         val existingNote = remember(allLogs, activeDate) {
             allLogs.firstOrNull {
                 it.dateEpochDay == activeDate.toEpochDay() &&
@@ -1999,6 +1999,7 @@ fun TodayScreen(
                     if (alreadyHoliday) {
                         OutlinedButton(
                             onClick = {
+                                viewModel.allowOneTimeVerifiedEdit()
                                 viewModel.toggleDayHoliday(activeDate)
                                 showHolidayDialog = false
                             },
@@ -2011,6 +2012,7 @@ fun TodayScreen(
                     }
                     Button(
                         onClick = {
+                            viewModel.allowOneTimeVerifiedEdit()
                             if (alreadyHoliday) {
                                 viewModel.updateHolidayNote(activeDate, holidayNote)
                             } else {
