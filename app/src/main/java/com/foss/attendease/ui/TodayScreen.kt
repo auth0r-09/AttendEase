@@ -743,22 +743,6 @@ fun TodayScreen(
             }
         }
 
-        // 7. ONE-TAP HOLIDAY ACTION
-        if (daySlots.isNotEmpty() && !allMarked) {
-            item {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    TextButton(onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        runWithAttendanceLock(activeDate, "Verify fingerprint to mark holiday") {
-                            showHolidayDialog = true
-                        }
-                    }) {
-                        Text("Mark Remaining Classes as Holiday / Cancelled", fontSize = 12.sp, color = Color(0xFF8E9BAE))
-                    }
-                }
-            }
-        }
-
         // 7B. PENDING LABS & ASSIGNMENTS OVERVIEW CARD
         if (checklistItems.isNotEmpty()) {
             val totalTasks = checklistItems.size
