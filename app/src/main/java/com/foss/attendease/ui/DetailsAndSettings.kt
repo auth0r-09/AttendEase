@@ -89,6 +89,7 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
     var nextClasses by remember { mutableIntStateOf(5) }
     var showSubCalendar by remember { mutableStateOf(false) }
     var showLabTracker by remember { mutableStateOf(false) }
+    var subHistoryFilter by remember { mutableStateOf<String?>(null) }
     var subCalMonth by remember { mutableStateOf(YearMonth.now()) }
     var subCalDate by remember { mutableStateOf<LocalDate?>(null) }
 
@@ -203,10 +204,37 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                         }
                         Text(item.recoveryDateText ?: item.advisoryText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = statusColor)
                         HorizontalDivider(color = CardBorder)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("${item.attended}", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = GreenOk); Text("Attended", fontSize = 11.sp, color = Color(0xFF8E9BAE)) }
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("$missedHrs", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = RedMiss); Text("Missed", fontSize = 11.sp, color = Color(0xFF8E9BAE)) }
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("${item.totalConducted}", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White); Text("Total", fontSize = 11.sp, color = Color(0xFF8E9BAE)) }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Surface(
+                                modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { subHistoryFilter = "ATTENDED" },
+                                shape = RoundedCornerShape(12.dp),
+                                color = GreenOk.copy(alpha = 0.08f)
+                            ) {
+                                Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text("${item.attended}", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = GreenOk)
+                                    Text("Attended", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                                }
+                            }
+                            Surface(
+                                modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { subHistoryFilter = "MISSED" },
+                                shape = RoundedCornerShape(12.dp),
+                                color = RedMiss.copy(alpha = 0.08f)
+                            ) {
+                                Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text("$missedHrs", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = RedMiss)
+                                    Text("Missed", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                                }
+                            }
+                            Surface(
+                                modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { subHistoryFilter = "ALL" },
+                                shape = RoundedCornerShape(12.dp),
+                                color = Color.White.copy(alpha = 0.05f)
+                            ) {
+                                Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text("${item.totalConducted}", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                    Text("Total", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                                }
+                            }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Surface(Modifier.weight(1f), shape = RoundedCornerShape(12.dp), color = ElevatedPill) {
@@ -486,6 +514,123 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                                 viewModel.deleteLog(lg)
                             }
                         }, modifier = Modifier.size(28.dp)) { Icon(Icons.Outlined.Delete, "Delete", tint = Color(0xFF8E9BAE), modifier = Modifier.size(16.dp)) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    val activeSubFilter = subHistoryFilter
+    if (activeSubFilter != null) {
+        val filteredSubLogs = remember(subLogs, activeSubFilter) {
+            subLogs.filter { lg ->
+                when (activeSubFilter) {
+                    "ATTENDED" -> lg.status.countsAsPresent
+                    "MISSED" -> lg.status == AttendanceStatus.ABSENT
+                    else -> lg.status.countsInTotal
+                }
+            }.sortedByDescending { it.dateEpochDay }
+        }
+        val sdDateFmt = remember { DateTimeFormatter.ofPattern("EEE, dd MMM yyyy", Locale.ENGLISH) }
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { subHistoryFilter = null },
+            properties = androidx.compose.ui.window.DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false
+            )
+        ) {
+            Surface(modifier = Modifier.fillMaxSize(), color = BgDark) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            IconButton(
+                                onClick = { subHistoryFilter = null },
+                                modifier = Modifier.size(38.dp).clip(CircleShape).background(CardDark)
+                            ) {
+                                Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.White, modifier = Modifier.size(18.dp))
+                            }
+                            Column {
+                                Text(item.subject.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1)
+                                Text(
+                                    when (activeSubFilter) {
+                                        "ATTENDED" -> "Attended Sessions"
+                                        "MISSED" -> "Missed Sessions"
+                                        else -> "All Conducted Sessions"
+                                    },
+                                    color = Color(0xFF8E9BAE),
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
+                        Surface(shape = RoundedCornerShape(12.dp), color = AccentPurple.copy(alpha = 0.16f)) {
+                            Text(
+                                "${filteredSubLogs.sumOf { it.weight }} hrs",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = AccentPurple,
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("ATTENDED" to "Attended", "MISSED" to "Missed", "ALL" to "Total").forEach { (key, lbl) ->
+                            FilterChip(
+                                selected = activeSubFilter == key,
+                                onClick = { subHistoryFilter = key },
+                                label = { Text(lbl, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                            )
+                        }
+                    }
+
+                    if (filteredSubLogs.isEmpty()) {
+                        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                            Text("No sessions found for this filter.", color = Color(0xFF8E9BAE), fontSize = 13.sp)
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxWidth().weight(1f),
+                            contentPadding = PaddingValues(bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(filteredSubLogs, key = { "sd_hist_${it.id}_${it.dateEpochDay}_${it.timeSlot}" }) { lg ->
+                                val isPres = lg.status.countsAsPresent
+                                val pillCol = if (isPres) GreenOk else RedMiss
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth().border(0.6.dp, pillCol.copy(alpha = 0.28f), RoundedCornerShape(14.dp)),
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = CardDark
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(LocalDate.ofEpochDay(lg.dateEpochDay).format(sdDateFmt), fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                            Text("${lg.timeSlot}${if (lg.note.isNotBlank()) " • ${lg.note}" else ""}", fontSize = 11.5.sp, color = Color(0xFF8E9BAE), maxLines = 1)
+                                        }
+                                        Surface(shape = RoundedCornerShape(8.dp), color = pillCol.copy(alpha = 0.16f)) {
+                                            Text(lg.status.label, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = pillCol, modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp))
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

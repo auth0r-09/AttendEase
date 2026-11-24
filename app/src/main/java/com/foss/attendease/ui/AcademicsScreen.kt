@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.outlined.Cancel
@@ -916,51 +917,84 @@ fun AcademicsScreen(
         }
 
         val dateFmt = remember { DateTimeFormatter.ofPattern("EEE, dd MMM", Locale.ENGLISH) }
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-        ModalBottomSheet(
+        androidx.compose.ui.window.Dialog(
             onDismissRequest = { historyFilter = null },
-            sheetState = sheetState,
-            containerColor = Color(0xFF151A24),
-            dragHandle = { BottomSheetDefaults.DragHandle(color = Color(0xFF475569)) }
+            properties = androidx.compose.ui.window.DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false
+            )
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp)
-                    .padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = Color(0xFF090C12)
             ) {
-                // Header + Total Hours Badge
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        when (activeFilter) {
-                            "ATTENDED" -> "Attended Classes"
-                            "MISSED" -> "Missed Classes"
-                            "SWAPPED" -> "Swapped Lectures"
-                            else -> "Attendance History"
-                        },
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = AccentLavender.copy(alpha = 0.16f)
+                    // Sticky Top Bar with Close Button & Total Count Badge
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            "${visibleLogs.sumOf { it.weight }} classes",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = AccentLavender,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            IconButton(
+                                onClick = { historyFilter = null },
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF161C28))
+                            ) {
+                                Icon(
+                                    Icons.Default.Close,
+                                    contentDescription = "Close",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Column {
+                                Text(
+                                    when (activeFilter) {
+                                        "ATTENDED" -> "Attended Sessions"
+                                        "MISSED" -> "Missed Sessions"
+                                        "DUTY_LEAVE" -> "Events & Duty Leave"
+                                        "SWAPPED" -> "Swapped Lectures"
+                                        else -> "All Conducted Sessions"
+                                    },
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 19.sp
+                                )
+                                Text(
+                                    "Tap any tab or subject chip to filter",
+                                    color = Color(0xFF8E9BAE),
+                                    fontSize = 11.5.sp
+                                )
+                            }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = AccentLavender.copy(alpha = 0.16f)
+                        ) {
+                            Text(
+                                "${visibleLogs.sumOf { it.weight }} hrs",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = AccentLavender,
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                            )
+                        }
                     }
-                }
 
                 // Status Filter Row (Attended / Missed / Swapped / All)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -999,7 +1033,7 @@ fun AcademicsScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 28.dp),
+                            .weight(1f),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -1017,7 +1051,8 @@ fun AcademicsScreen(
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 440.dp),
+                            .weight(1f),
+                        contentPadding = PaddingValues(bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(groupedByDate, key = { it.first }) { (epochDay, dayLogs) ->
@@ -1551,6 +1586,7 @@ fun AcademicsScreen(
         )
     }
 
+        }
 }
 
 @Composable
