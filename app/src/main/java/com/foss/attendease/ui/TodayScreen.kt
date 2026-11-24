@@ -1396,7 +1396,7 @@ fun TodayScreen(
                     // 3. Session Reason Tag
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            "SESSION TYPE",
+                            "CLASS TYPE",
                             color = Color(0xFF8E9BAE),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,

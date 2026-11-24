@@ -64,20 +64,20 @@ object AnalyticsEngine {
 
         var recoveryDateStr: String? = null
         val advisory = if (totalConducted == 0) {
-            "No sessions logged yet"
+            "No classes logged yet"
         } else {
             val target = subject.targetPercentage / 100.0
             val ratio = attended.toDouble() / totalConducted.toDouble()
             if (ratio >= target) {
                 val safeToSkip = floor(((attended - target * totalConducted) / target) + 1e-9).toInt().coerceAtLeast(0)
-                if (safeToSkip > 0) "You can safely miss $safeToSkip upcoming session(s)"
+                if (safeToSkip > 0) "You can safely miss $safeToSkip upcoming class(es)"
                 else if (percentage >= 99.9f) "Perfect • 100% attendance intact"
-                else "Borderline • Attend next session"
+                else "Borderline • Attend next class"
             } else {
                 val mustAttend = ceil(((target * totalConducted - attended) / (1.0 - target)) - 1e-9).toInt().coerceAtLeast(1)
                 val holidayEpochs = logs.filter { it.status == AttendanceStatus.CANCELLED && it.note.startsWith("Holiday") }.map { it.dateEpochDay }.toSet()
                 recoveryDateStr = predictRecoveryDate(subject.id, attended, totalConducted, target, slots, holidayEpochs)
-                "Attend next $mustAttend session(s) continuously for ${subject.targetPercentage}%"
+                "Attend next $mustAttend class(es) continuously for ${subject.targetPercentage}%"
             }
         }
         return SubjectAnalytics(
@@ -220,10 +220,10 @@ object AnalyticsEngine {
                 "No classes scheduled"
             } else if ((projPct ?: 0f) >= item.subject.targetPercentage.toFloat()) {
                 val canSkip = floor(((item.attended - target * newTot) / target) + 1e-9).toInt().coerceAtLeast(0)
-                if (canSkip == 0) "On edge (0 buffer)" else "Safe buffer: $canSkip session(s)"
+                if (canSkip == 0) "On edge (0 buffer)" else "Safe buffer: $canSkip class(es)"
             } else {
                 val need = ceil(((target * newTot - item.attended) / (1.0 - target)) - 1e-9).toInt().coerceAtLeast(1)
-                "Must attend next $need session(s)"
+                "Must attend next $need class(es)"
             }
 
             TripSimResult(

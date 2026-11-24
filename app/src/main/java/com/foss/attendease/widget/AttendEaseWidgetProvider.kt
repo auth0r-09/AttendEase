@@ -240,7 +240,7 @@ class AttendEaseWidgetProvider : AppWidgetProvider() {
                         when {
                             subjects.isEmpty() -> "Tap to set up your semester"
                             isHoliday -> "Classes paused • 0% attendance impact"
-                            else -> "Attended $overallAtt / $overallCond total sessions"
+                            else -> "Attended $overallAtt / $overallCond total classes"
                         }
                     )
                     views.setViewVisibility(R.id.widget_action_row, View.GONE)

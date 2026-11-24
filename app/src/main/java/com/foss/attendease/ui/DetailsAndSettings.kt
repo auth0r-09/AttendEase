@@ -575,7 +575,7 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                             border = androidx.compose.foundation.BorderStroke(0.8.dp, CardBorder)
                         ) {
                             Text(
-                                "$totalHrs ${if (totalHrs == 1) "session" else "sessions"}",
+                                "$totalHrs ${if (totalHrs == 1) "class" else "classes"}",
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = AccentPurple,

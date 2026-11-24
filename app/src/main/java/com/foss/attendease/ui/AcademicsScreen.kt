@@ -983,7 +983,7 @@ fun AcademicsScreen(
                             border = androidx.compose.foundation.BorderStroke(0.8.dp, Color.White.copy(alpha = 0.08f))
                         ) {
                             Text(
-                                "$totalHrs ${if (totalHrs == 1) "session" else "sessions"}",
+                                "$totalHrs ${if (totalHrs == 1) "class" else "classes"}",
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = AccentLavender,
@@ -1122,7 +1122,7 @@ fun AcademicsScreen(
                                             color = Color(0xFF7D8BA1)
                                         )
                                         Text(
-                                            "$dayHours ${if (dayHours == 1) "session" else "sessions"}",
+                                            "$dayHours ${if (dayHours == 1) "class" else "classes"}",
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = Color(0xFF64748B)
