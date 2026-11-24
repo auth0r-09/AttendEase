@@ -129,6 +129,7 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
     fun setSemester(sem: Int) {
         _selectedSemester.value = sem
         prefs.edit().putInt("selected_semester", sem).apply()
+        com.foss.attendease.widget.AttendEaseWidgetProvider.triggerRefreshBroadcast(getApplication())
     }
 
     val latePenaltyRatio = MutableStateFlow(prefs.getInt("late_penalty_ratio", 0))
@@ -234,6 +235,7 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
     private var autoBackupJob: kotlinx.coroutines.Job? = null
 
     private fun triggerAutoLocalBackup() {
+        com.foss.attendease.widget.AttendEaseWidgetProvider.triggerRefreshBroadcast(getApplication())
         autoBackupJob?.cancel()
         autoBackupJob = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             kotlinx.coroutines.delay(2000L)
@@ -242,7 +244,6 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
                 if (subs.isNotEmpty()) {
                     val json = BackupManager.exportToJson(subs, dao.getAllSlotsOnce(), dao.getAllLogsOnce(), dao.getAllScoresOnce())
                     File(getApplication<Application>().filesDir, "auto_backup_latest.json").writeText(json)
-                    com.foss.attendease.widget.AttendEaseWidgetProvider.triggerRefreshBroadcast(getApplication())
                 }
             }
         }

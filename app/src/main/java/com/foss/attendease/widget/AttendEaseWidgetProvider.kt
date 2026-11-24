@@ -95,8 +95,14 @@ class AttendEaseWidgetProvider : AppWidgetProvider() {
         const val ACTION_QUICK_MARK = "com.foss.attendease.widget.ACTION_QUICK_MARK"
 
         fun triggerRefreshBroadcast(context: Context) {
+            val mgr = AppWidgetManager.getInstance(context)
+            val cn = ComponentName(context, AttendEaseWidgetProvider::class.java)
+            val ids = mgr.getAppWidgetIds(cn)
+            if (ids.isEmpty()) return
             val intent = Intent(context, AttendEaseWidgetProvider::class.java).apply {
-                action = ACTION_REFRESH
+                action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                component = cn
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
             }
             context.sendBroadcast(intent)
         }
@@ -137,6 +143,22 @@ class AttendEaseWidgetProvider : AppWidgetProvider() {
                 }
             }
 
+            val semLogs = allLogs.filter { it.subjectId in subjectMap.keys }
+            val overallAtt = semLogs.filter { it.status.countsAsPresent }.sumOf { it.weight.coerceAtLeast(1) }
+            val overallCond = semLogs.filter { it.status.countsInTotal }.sumOf { it.weight.coerceAtLeast(1) }
+            val overallPct = if (overallCond > 0) (overallAtt * 100f / overallCond) else 100f
+            val isOverallSafe = overallCond == 0 || overallPct >= 75f
+            val overallBadgeText = if (overallCond == 0) {
+                "SEM $activeSem • 100%"
+            } else if (isOverallSafe) {
+                val safeBunk = kotlin.math.floor(((overallAtt - 0.75 * overallCond) / 0.75) + 1e-9).toInt().coerceAtLeast(0)
+                String.format(Locale.ENGLISH, "%.1f%% • +%d bunk", overallPct, safeBunk)
+            } else {
+                val needLec = kotlin.math.ceil(((0.75 * overallCond - overallAtt) / 0.25) - 1e-9).toInt().coerceAtLeast(1)
+                String.format(Locale.ENGLISH, "%.1f%% • need %d", overallPct, needLec)
+            }
+            val overallBadgeColor = if (isOverallSafe) Color.parseColor("#34D399") else Color.parseColor("#F87171")
+
             val nextSlot = unmarkedSlots.firstOrNull()
             val nextSub = nextSlot?.let { subjectMap[it.subjectId] }
 
@@ -157,28 +179,23 @@ class AttendEaseWidgetProvider : AppWidgetProvider() {
                 val views = RemoteViews(context.packageName, R.layout.widget_attendease)
                 views.setOnClickPendingIntent(R.id.widget_root, openAppIntent)
                 views.setOnClickPendingIntent(R.id.widget_refresh_btn, refreshIntent)
+                views.setTextViewText(R.id.widget_pct_badge, overallBadgeText)
+                views.setTextColor(R.id.widget_pct_badge, overallBadgeColor)
 
                 if (nextSlot != null && nextSub != null) {
-                    val sLogs = allLogs.filter { it.subjectId == nextSub.id }
-                    val att = sLogs.filter {
-                        it.status == AttendanceStatus.PRESENT || it.status == AttendanceStatus.LATE || it.status == AttendanceStatus.SUBSTITUTE
-                    }.sumOf { it.weight }
-                    val cond = sLogs.filter { it.status != AttendanceStatus.CANCELLED }.sumOf { it.weight }
+                    val sLogs = semLogs.filter { it.subjectId == nextSub.id }
+                    val att = sLogs.filter { it.status.countsAsPresent }.sumOf { it.weight.coerceAtLeast(1) }
+                    val cond = sLogs.filter { it.status.countsInTotal }.sumOf { it.weight.coerceAtLeast(1) }
                     val pct = if (cond > 0) (att * 100f / cond) else 100f
                     val pctStr = String.format(Locale.ENGLISH, "%.0f%%", pct)
 
                     val slotRange = if (nextSlot.endTime.isNotBlank()) "${nextSlot.startTime}–${nextSlot.endTime}" else nextSlot.startTime
                     val roomPart = if (nextSlot.roomOrLab.isNotBlank()) " • ${nextSlot.roomOrLab}" else ""
-                    val remText = if (unmarkedSlots.size > 1) " (${unmarkedSlots.size} left today)" else ""
+                    val remText = if (unmarkedSlots.size > 1) " (${unmarkedSlots.size} left)" else ""
 
                     views.setTextViewText(R.id.widget_header, "NEXT CLASS$remText")
                     views.setTextViewText(R.id.widget_subject_title, nextSub.name)
-                    views.setTextViewText(R.id.widget_slot_meta, "$slotRange$roomPart")
-                    views.setTextViewText(R.id.widget_pct_badge, "$pctStr • Tgt ${nextSub.targetPercentage}%")
-                    views.setTextColor(
-                        R.id.widget_pct_badge,
-                        if (cond == 0 || pct >= nextSub.targetPercentage) Color.parseColor("#34D399") else Color.parseColor("#F87171")
-                    )
+                    views.setTextViewText(R.id.widget_slot_meta, "$slotRange$roomPart • Subj $pctStr")
 
                     views.setViewVisibility(R.id.widget_action_row, View.VISIBLE)
 
@@ -202,7 +219,7 @@ class AttendEaseWidgetProvider : AppWidgetProvider() {
                     views.setOnClickPendingIntent(R.id.widget_btn_absent, markPi(AttendanceStatus.ABSENT, 3))
                 } else {
                     val dateLabel = today.format(DateTimeFormatter.ofPattern("EEE, dd MMM", Locale.ENGLISH))
-                    views.setTextViewText(R.id.widget_header, "ATTENDEASE • $dateLabel")
+                    views.setTextViewText(R.id.widget_header, "SEM $activeSem • $dateLabel")
                     views.setTextViewText(
                         R.id.widget_subject_title,
                         when {
@@ -217,12 +234,10 @@ class AttendEaseWidgetProvider : AppWidgetProvider() {
                         when {
                             subjects.isEmpty() -> "Tap to set up your semester timetable"
                             isHoliday -> "Enjoy your day off • Attendance unaffected"
-                            todaySlots.isEmpty() -> "Rest up or review your semester planner"
-                            else -> "Zero unmarked slots left for today"
+                            todaySlots.isEmpty() -> "Overall: $overallAtt / $overallCond sessions attended"
+                            else -> "Overall: $overallAtt / $overallCond sessions attended"
                         }
                     )
-                    views.setTextViewText(R.id.widget_pct_badge, "UP TO DATE")
-                    views.setTextColor(R.id.widget_pct_badge, Color.parseColor("#34D399"))
                     views.setViewVisibility(R.id.widget_action_row, View.GONE)
                 }
 
