@@ -4,9 +4,14 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg_oled"
+    android:gravity="center_vertical"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:paddingLeft="18dp"
+    android:paddingTop="14dp"
+    android:paddingRight="18dp"
+    android:paddingBottom="14dp">
 
+    <!-- Top Minimal Status Row -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -18,8 +23,9 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="ATTENDEASE • NEXT CLASS"
-            android:textColor="#A5B4FC"
+            android:letterSpacing="0.08"
+            android:text="NEXT CLASS"
+            android:textColor="#7D8BA1"
             android:textSize="10sp"
             android:textStyle="bold" />
 
@@ -28,30 +34,28 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/widget_pill_purple"
-            android:paddingLeft="8dp"
+            android:paddingLeft="10dp"
             android:paddingTop="3dp"
-            android:paddingRight="8dp"
+            android:paddingRight="10dp"
             android:paddingBottom="3dp"
-            android:text="75%"
-            android:textColor="#C4B5FD"
+            android:text="85.4% • +6 bunk"
+            android:textColor="#34D399"
             android:textSize="11sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/widget_refresh_btn"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="8dp"
-            android:paddingLeft="6dp"
-            android:paddingTop="2dp"
-            android:paddingRight="6dp"
-            android:paddingBottom="2dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_marginLeft="6dp"
+            android:gravity="center"
             android:text="↻"
-            android:textColor="#94A3B8"
+            android:textColor="#64748B"
             android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>
 
+    <!-- Primary Focal Subject / Status Title -->
     <TextView
         android:id="@+id/widget_subject_title"
         android:layout_width="match_parent"
@@ -59,11 +63,12 @@
         android:layout_marginTop="6dp"
         android:ellipsize="end"
         android:maxLines="1"
-        android:text="Loading timetable..."
-        android:textColor="#FFFFFF"
-        android:textSize="16sp"
+        android:text="CNS Lab"
+        android:textColor="#F8FAFC"
+        android:textSize="19sp"
         android:textStyle="bold" />
 
+    <!-- Clean Time & Subject % Subtitle -->
     <TextView
         android:id="@+id/widget_slot_meta"
         android:layout_width="match_parent"
@@ -71,15 +76,28 @@
         android:layout_marginTop="2dp"
         android:ellipsize="end"
         android:maxLines="1"
-        android:text="Tap to open AttendEase"
-        android:textColor="#9AA4B8"
+        android:text="09:30–11:30 • Subj 88%"
+        android:textColor="#94A3B8"
         android:textSize="12sp" />
 
+    <!-- Slim Attendance Progress Bar -->
+    <ProgressBar
+        android:id="@+id/widget_progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="3dp"
+        android:layout_marginTop="10dp"
+        android:max="100"
+        android:progress="85"
+        android:progressBackgroundTint="#1E293B"
+        android:progressTint="#34D399" />
+
+    <!-- Pill Action Buttons -->
     <LinearLayout
         android:id="@+id/widget_action_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="11dp"
         android:orientation="horizontal">
 
         <TextView
@@ -90,7 +108,7 @@
             android:layout_weight="1"
             android:background="@drawable/widget_btn_present"
             android:gravity="center"
-            android:text="✓ Present"
+            android:text="✓  Present"
             android:textColor="#34D399"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -103,7 +121,7 @@
             android:layout_weight="1"
             android:background="@drawable/widget_btn_absent"
             android:gravity="center"
-            android:text="✕ Absent"
+            android:text="✕  Absent"
             android:textColor="#F87171"
             android:textSize="12sp"
             android:textStyle="bold" />

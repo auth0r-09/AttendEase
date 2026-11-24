@@ -181,6 +181,12 @@ class AttendEaseWidgetProvider : AppWidgetProvider() {
                 views.setOnClickPendingIntent(R.id.widget_refresh_btn, refreshIntent)
                 views.setTextViewText(R.id.widget_pct_badge, overallBadgeText)
                 views.setTextColor(R.id.widget_pct_badge, overallBadgeColor)
+                views.setProgressBar(R.id.widget_progress, 100, overallPct.toInt().coerceIn(0, 100), false)
+                views.setColorStateList(
+                    R.id.widget_progress,
+                    "setProgressTintList",
+                    android.content.res.ColorStateList.valueOf(overallBadgeColor)
+                )
 
                 if (nextSlot != null && nextSub != null) {
                     val sLogs = semLogs.filter { it.subjectId == nextSub.id }
@@ -224,9 +230,9 @@ class AttendEaseWidgetProvider : AppWidgetProvider() {
                         R.id.widget_subject_title,
                         when {
                             subjects.isEmpty() -> "No subjects added yet"
-                            isHoliday -> "Holiday Declared Today"
+                            isHoliday -> "🌴 Holiday Off-Day"
                             todaySlots.isEmpty() -> "No classes scheduled today"
-                            else -> "All ${todaySlots.size} classes logged!"
+                            else -> "✨ All ${todaySlots.size} classes logged"
                         }
                     )
                     views.setTextViewText(
