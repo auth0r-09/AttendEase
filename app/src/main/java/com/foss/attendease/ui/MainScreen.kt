@@ -12,6 +12,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.Icons
+import androidx.compose.ui.draw.rotate
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -106,11 +109,18 @@ fun MainScreen(viewModel: AcademicViewModel, themeMode: Int = 0, onThemeChange: 
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )
-                            Text(
-                                if (semMenuOpen) "▴" else "▾",
-                                color = Color(0xFF938FFF),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold
+                            val chevronRotation by animateFloatAsState(
+                                targetValue = if (semMenuOpen) 180f else 0f,
+                                label = "semChevron"
+                            )
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Icon(
+                                imageVector = Icons.Rounded.KeyboardArrowDown,
+                                contentDescription = "Select semester",
+                                tint = Color(0xFF938FFF),
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .rotate(chevronRotation)
                             )
                         }
                     }
