@@ -1196,6 +1196,20 @@ fun AcademicsScreen(
             "Oral / Practical" to "25"
         )
 
+        var isEditUnlocked by remember(selectedSub, examType, existingScore) {
+            mutableStateOf(existingScore == null)
+        }
+        val parsedObt = obtainedText.toFloatOrNull()
+        val parsedMax = maxMarksText.toFloatOrNull()
+        val exceedsMax = parsedObt != null && parsedMax != null && parsedMax > 0f && parsedObt > parsedMax
+        val isNegative = parsedObt != null && parsedObt < 0f
+        val isScoreValid = selectedSub != null &&
+            parsedObt != null &&
+            parsedMax != null &&
+            parsedMax > 0f &&
+            !exceedsMax &&
+            !isNegative
+
         AlertDialog(
             onDismissRequest = { showAddScore = false },
         modifier = Modifier
@@ -1347,28 +1361,75 @@ fun AcademicsScreen(
                         if (existingScore != null) {
                             val obtStr = if (existingScore.marksObtained % 1f == 0f) existingScore.marksObtained.toInt().toString() else existingScore.marksObtained.toString()
                             val maxStr = if (existingScore.maxMarks % 1f == 0f) existingScore.maxMarks.toInt().toString() else existingScore.maxMarks.toString()
-                            Text(
-                                "✓ Editing existing $examType score ($obtStr / $maxStr)",
-                                fontSize = 11.sp,
-                                color = Color(0xFF34D399),
-                                fontWeight = FontWeight.Medium
-                            )
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .border(
+                                        0.75.dp,
+                                        if (isEditUnlocked) Color(0xFF34D399).copy(alpha = 0.45f) else Color(0xFFF59E0B).copy(alpha = 0.45f),
+                                        RoundedCornerShape(12.dp)
+                                    )
+                                    .clickable { isEditUnlocked = !isEditUnlocked },
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isEditUnlocked) Color(0xFF34D399).copy(alpha = 0.12f) else Color(0xFFF59E0B).copy(alpha = 0.12f)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        if (isEditUnlocked) "🔓 Unlocked ($obtStr / $maxStr)" else "🔒 Saved: $obtStr / $maxStr",
+                                        fontSize = 11.5.sp,
+                                        color = if (isEditUnlocked) Color(0xFF34D399) else Color(0xFFFBBF24),
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        if (isEditUnlocked) "Lock" else "Tap to Edit",
+                                        fontSize = 11.sp,
+                                        color = Color(0xFFE2E8F0),
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             OutlinedTextField(
                                 value = obtainedText,
-                                onValueChange = { obtainedText = it },
+                                onValueChange = { if (isEditUnlocked) obtainedText = it },
+                                enabled = isEditUnlocked,
+                                isError = exceedsMax || isNegative,
                                 label = { Text("Obtained") },
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
                             )
                             OutlinedTextField(
                                 value = maxMarksText,
-                                onValueChange = { maxMarksText = it },
+                                onValueChange = { if (isEditUnlocked) maxMarksText = it },
+                                enabled = isEditUnlocked,
                                 label = { Text("Max") },
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
+                            )
+                        }
+
+                        if (exceedsMax) {
+                            Text(
+                                "Obtained marks cannot exceed Max marks (${maxMarksText.ifBlank { "0" }}).",
+                                fontSize = 11.sp,
+                                color = Color(0xFFF87171),
+                                fontWeight = FontWeight.Medium
+                            )
+                        } else if (isNegative) {
+                            Text(
+                                "Obtained marks cannot be negative.",
+                                fontSize = 11.sp,
+                                color = Color(0xFFF87171),
+                                fontWeight = FontWeight.Medium
                             )
                         }
                     }
@@ -1376,11 +1437,11 @@ fun AcademicsScreen(
             },
             confirmButton = {
                 TextButton(
-                    enabled = selectedSub != null && obtainedText.toFloatOrNull() != null && (maxMarksText.toFloatOrNull() ?: 0f) > 0f,
+                    enabled = isEditUnlocked && isScoreValid,
                     onClick = {
                         val sub = selectedSub ?: return@TextButton
-                        val obt = obtainedText.toFloatOrNull() ?: return@TextButton
-                        val max = maxMarksText.toFloatOrNull() ?: 20f
+                        val obt = parsedObt ?: return@TextButton
+                        val max = parsedMax ?: return@TextButton
                         viewModel.addExamScore(sub.id, examType, obt, max) { msg ->
                             Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                         }
@@ -1388,9 +1449,13 @@ fun AcademicsScreen(
                     }
                 ) {
                     Text(
-                        if (existingScore != null) "Update" else "Save",
+                        when {
+                            existingScore != null && !isEditUnlocked -> "Locked"
+                            existingScore != null -> "Update"
+                            else -> "Save"
+                        },
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFA5B4FC)
+                        color = if (isEditUnlocked && isScoreValid) Color(0xFFA5B4FC) else Color(0xFF64748B)
                     )
                 }
             },

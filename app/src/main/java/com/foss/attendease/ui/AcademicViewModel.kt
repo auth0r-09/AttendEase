@@ -373,6 +373,10 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun addExamScore(subjectId: Int, examName: String, obtained: Float, max: Float, onDone: (String) -> Unit = {}) = viewModelScope.launch {
+        if (max <= 0f || obtained < 0f || obtained > max) {
+            onDone("Invalid marks: obtained cannot exceed max")
+            return@launch
+        }
         val cleanName = examName.trim()
         val existing = dao.getAllScoresOnce().filter {
             it.subjectId == subjectId && it.examName.equals(cleanName, ignoreCase = true)
