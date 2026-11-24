@@ -99,10 +99,24 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
         else -> GreenOk
     }
 
-    val timetableAtt = subLogs.filter { it.timeSlot != "Manual" && it.status.countsAsPresent }.sumOf { it.weight }
-    val timetableTot = subLogs.filter { it.timeSlot != "Manual" && it.status.countsInTotal }.sumOf { it.weight }
-    val manualAtt = subLogs.filter { it.timeSlot == "Manual" && it.status.countsAsPresent }.sumOf { it.weight }
-    val manualTot = subLogs.filter { it.timeSlot == "Manual" && it.status.countsInTotal }.sumOf { it.weight }
+    fun isExtraOrManualLog(lg: com.foss.attendease.data.AttendanceLog): Boolean {
+        if (lg.timeSlot == "Manual") return true
+        val logDow = LocalDate.ofEpochDay(lg.dateEpochDay).dayOfWeek.value
+        val logBase = lg.timeSlot.removePrefix("Swap (").removeSuffix(")").substringBefore(" -").trim()
+        val isSwapLog = lg.status == AttendanceStatus.SUBSTITUTE || lg.note.startsWith("Swapped") || lg.note.startsWith("Sub for")
+        if (isSwapLog) return false
+        val matchesTimetable = subSlots.any { it.dayOfWeek == logDow && it.startTime.substringBefore(" -").trim() == logBase }
+        return lg.note.contains("Extra", ignoreCase = true) ||
+            lg.note.contains("Makeup", ignoreCase = true) ||
+            lg.note.contains("Workshop", ignoreCase = true) ||
+            lg.note.contains("Guest", ignoreCase = true) ||
+            lg.note.contains("Remedial", ignoreCase = true) ||
+            (subSlots.isNotEmpty() && !matchesTimetable)
+    }
+    val timetableAtt = subLogs.filter { !isExtraOrManualLog(it) && it.status.countsAsPresent }.sumOf { it.weight }
+    val timetableTot = subLogs.filter { !isExtraOrManualLog(it) && it.status.countsInTotal }.sumOf { it.weight }
+    val manualAtt = subLogs.filter { isExtraOrManualLog(it) && it.status.countsAsPresent }.sumOf { it.weight }
+    val manualTot = subLogs.filter { isExtraOrManualLog(it) && it.status.countsInTotal }.sumOf { it.weight }
 
     val upcomingDates = remember(subSlots, subLogs) {
         val list = mutableListOf<Pair<LocalDate, String>>()
