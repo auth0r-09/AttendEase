@@ -236,7 +236,7 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
                 .filter { it.weight > 1 || it.subjectId in practicalIds }
                 .forEach { if (it.weight != 1) dao.insertSlot(it.copy(weight = 1)) }
             dao.getAllLogsOnce()
-                .filter { it.weight > 1 }
+                .filter { it.weight > 1 && it.note != "Portal Baseline" && !it.timeSlot.startsWith("Extra") }
                 .forEach { dao.insertLog(it.copy(weight = 1)) }
         }
         viewModelScope.launch {
@@ -481,28 +481,37 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
         val isHoliday = existing.isNotEmpty() && existing.all {
             it.status == AttendanceStatus.CANCELLED && it.note.startsWith("Holiday")
         }
-        if (isHoliday) {
-            existing.forEach { dao.deleteLog(it) }
+        val activeSem = _selectedSemester.value
+        val semSubIds = dao.getAllSubjectsOnce().filter { it.semester == activeSem }.map { it.id }.toSet()
+        val semExisting = existing.filter { it.subjectId in semSubIds && it.note != "Portal Baseline" }
+        val isSemHoliday = semExisting.isNotEmpty() && semExisting.all {
+            it.status == AttendanceStatus.CANCELLED && it.note.startsWith("Holiday")
+        }
+        if (isSemHoliday) {
+            semExisting.forEach { dao.deleteLog(it) }
         } else {
             val clean = customNote.trim()
             val formattedNote = if (clean.isNotEmpty()) "Holiday: $clean" else "Holiday"
-            existing.forEach { dao.deleteLog(it) }
-            val slots = dao.getAllSlotsOnce().filter { it.dayOfWeek == date.dayOfWeek.value }
-            if (slots.isNotEmpty()) {
-                slots.forEach { sl ->
+            val slots = dao.getAllSlotsOnce().filter { it.dayOfWeek == date.dayOfWeek.value && it.subjectId in semSubIds }
+            val unmarkedSlots = slots.filter { sl ->
+                val baseStart = sl.startTime.substringBefore(" -").trim()
+                semExisting.none { it.subjectId == sl.subjectId && it.timeSlot.substringBefore(" -").trim() == baseStart }
+            }
+            if (unmarkedSlots.isNotEmpty()) {
+                unmarkedSlots.forEach { sl ->
                     dao.insertLog(
                         AttendanceLog(
                             subjectId = sl.subjectId,
                             dateEpochDay = epoch,
-                            timeSlot = sl.startTime,
+                            timeSlot = sl.startTime.substringBefore(" -").trim(),
                             status = AttendanceStatus.CANCELLED,
-                            weight = sl.weight,
+                            weight = 1,
                             note = formattedNote
                         )
                     )
                 }
-            } else {
-                val firstSub = dao.getAllSubjectsOnce().firstOrNull()
+            } else if (slots.isEmpty()) {
+                val firstSub = dao.getAllSubjectsOnce().firstOrNull { it.semester == activeSem }
                 if (firstSub != null) {
                     dao.insertLog(
                         AttendanceLog(
@@ -775,10 +784,15 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun resetSemester(onDone: (String) -> Unit = {}) = viewModelScope.launch {
-        dao.getAllLogsOnce().forEach { dao.deleteLog(it) }
-        dao.getAllScoresOnce().forEach { dao.deleteScore(it) }
+        val targetSem = _selectedSemester.value
+        val semSubjects = dao.getAllSubjectsOnce().filter { it.semester == targetSem }
+        val semIds = semSubjects.map { it.id }.toSet()
+        dao.getAllLogsOnce().filter { it.subjectId in semIds }.forEach { dao.deleteLog(it) }
+        dao.getAllScoresOnce().filter { it.subjectId in semIds }.forEach { dao.deleteScore(it) }
+        dao.getAllSlotsOnce().filter { it.subjectId in semIds }.forEach { dao.deleteSlot(it) }
+        semSubjects.forEach { dao.deleteSubject(it) }
         triggerAutoLocalBackup()
-        onDone("Semester logs and scores cleared")
+        onDone("Semester $targetSem data cleared")
     }
 
     fun addLabTask(subjectId: Int, category: String, title: String, stage: Int = 0) = viewModelScope.launch {

@@ -461,11 +461,8 @@ fun AcademicsScreen(
                         val d = LocalDate.ofEpochDay(it.dateEpochDay)
                         d.year == targetYm.year && d.monthValue == targetYm.monthValue
                     }
-                    val att = mLogs.filter {
-                        it.status == AttendanceStatus.PRESENT || it.status == AttendanceStatus.SUBSTITUTE
-                    }.sumOf { it.weight }
-                    val miss = mLogs.filter { it.status == AttendanceStatus.ABSENT }.sumOf { it.weight }
-                    val tot = att + miss
+                    val att = mLogs.filter { it.status.countsAsPresent }.sumOf { it.weight }
+                    val tot = mLogs.filter { it.status.countsInTotal }.sumOf { it.weight }
                     val pct = if (tot > 0) (att * 100f) / tot else 0f
                     TrendBucket(
                         label = if (offset == 0) "This\nmo" else targetYm.format(fmt),
@@ -1050,16 +1047,21 @@ fun AcademicsScreen(
                                     val isSwapped = log.status == AttendanceStatus.SUBSTITUTE ||
                                         log.note.startsWith("Swapped") ||
                                         log.note.startsWith("Sub for")
-                                    val isPresent = log.status == AttendanceStatus.PRESENT || log.status == AttendanceStatus.SUBSTITUTE
+                                    val isEvent = log.status == AttendanceStatus.DUTY_LEAVE
+                                    val isPresent = log.status.countsAsPresent
                                     val swapPurple = Color(0xFFA855F7)
+                                    val eventCyan = Color(0xFF38BDF8)
                                     val badgeCol = when {
                                         isSwapped -> swapPurple
+                                        isEvent -> eventCyan
                                         isPresent -> SafeGreen
                                         else -> DangerRed
                                     }
                                     val badgeLabel = when {
                                         log.status == AttendanceStatus.SUBSTITUTE -> "⇄ Swapped In"
                                         log.note.startsWith("Swapped with") -> "⇄ Swapped Out"
+                                        isEvent -> "★ Event"
+                                        log.status == AttendanceStatus.LATE -> "Late"
                                         isPresent -> "Present"
                                         else -> "Missed"
                                     }

@@ -31,11 +31,20 @@ class AttendanceActionReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val dao = AppDatabase.getDatabase(context).academicDao()
+                val todayEpoch = LocalDate.now().toEpochDay()
+                val baseStart = timeSlot.substringBefore(" -").trim()
+                val existing = dao.getAllLogsOnce().filter {
+                    it.subjectId == subjectId && it.dateEpochDay == todayEpoch &&
+                        it.timeSlot.substringBefore(" -").trim() == baseStart
+                }
+                val keepId = existing.firstOrNull()?.id ?: 0
+                existing.drop(1).forEach { dao.deleteLog(it) }
                 dao.insertLog(
                     AttendanceLog(
+                        id = keepId,
                         subjectId = subjectId,
-                        dateEpochDay = LocalDate.now().toEpochDay(),
-                        timeSlot = timeSlot,
+                        dateEpochDay = todayEpoch,
+                        timeSlot = baseStart,
                         status = status,
                         weight = weight
                     )

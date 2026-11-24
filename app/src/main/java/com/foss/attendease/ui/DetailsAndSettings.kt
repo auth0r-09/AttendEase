@@ -126,7 +126,11 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
         for (i in 0..14) {
             subSlots.filter { it.dayOfWeek == cursor.dayOfWeek.value }.forEach { sl ->
                 val range = "${sl.startTime} - ${sl.endTime}"
-                val alreadyLogged = subLogs.any { it.dateEpochDay == cursor.toEpochDay() && it.timeSlot == range }
+                val baseStart = sl.startTime.substringBefore(" -").trim()
+                val alreadyLogged = subLogs.any {
+                    it.dateEpochDay == cursor.toEpochDay() &&
+                        (it.timeSlot == range || it.timeSlot.substringBefore(" -").trim() == baseStart)
+                }
                 val startParsed = runCatching { LocalTime.parse(sl.startTime.padStart(5, '0')) }.getOrNull()
                 val isPastToday = (cursor == today && startParsed != null && startParsed.isBefore(nowTime))
                 if (!alreadyLogged && !isPastToday) list.add(cursor to range)
@@ -821,9 +825,7 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
             allLogs.filter { it.subjectId == activeItem.subject.id }
         }
         val curAtt = remember(subLogs) {
-            subLogs.filter {
-                it.status == AttendanceStatus.PRESENT || it.status == AttendanceStatus.LATE || it.status == AttendanceStatus.SUBSTITUTE
-            }.sumOf { it.weight }
+            subLogs.filter { it.status.countsAsPresent }.sumOf { it.weight }
         }
         val curCond = remember(subLogs) {
             subLogs.filter { it.status != AttendanceStatus.CANCELLED }.sumOf { it.weight }

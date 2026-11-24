@@ -35,7 +35,8 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
             val todayEpoch = today.toEpochDay()
             val dow = today.dayOfWeek.value
 
-            val subjects = dao.getAllSubjectsOnce()
+            val activeSem = context.getSharedPreferences("attendease_prefs", Context.MODE_PRIVATE).getInt("selected_semester", 5)
+            val subjects = dao.getAllSubjectsOnce().filter { it.semester == activeSem }
             if (subjects.isEmpty()) return
             val subjectMap = subjects.associateBy { it.id }
 

@@ -49,13 +49,13 @@ object AnalyticsEngine {
         latePenaltyRatio: Int = 0
     ): SubjectAnalytics {
         val subjectLogs = logs.filter { it.subjectId == subject.id }
-        val rawAttended = subjectLogs.count { it.status.countsAsPresent }
-        val lateSessions = subjectLogs.count { it.status == AttendanceStatus.LATE }
+        val rawAttended = subjectLogs.filter { it.status.countsAsPresent }.sumOf { it.weight.coerceAtLeast(1) }
+        val lateSessions = subjectLogs.filter { it.status == AttendanceStatus.LATE }.sumOf { it.weight.coerceAtLeast(1) }
         val latePenalty = if (latePenaltyRatio > 0) lateSessions / latePenaltyRatio else 0
         val attended = (rawAttended - latePenalty).coerceAtLeast(0)
 
-        val totalConducted = subjectLogs.count { it.status.countsInTotal }
-        val cancelled = subjectLogs.count { !it.status.countsInTotal }
+        val totalConducted = subjectLogs.filter { it.status.countsInTotal }.sumOf { it.weight.coerceAtLeast(1) }
+        val cancelled = subjectLogs.filter { !it.status.countsInTotal }.sumOf { it.weight.coerceAtLeast(0) }
         val percentage = if (totalConducted == 0) 100f else (attended.toFloat() / totalConducted) * 100f
 
         val targetVal = subject.targetPercentage.toFloat()
@@ -100,17 +100,19 @@ object AnalyticsEngine {
         } else {
             0
         }
-        val validLogs = logs.filter { it.status.countsInTotal }
+        val validLogs = logs.filter { it.status.countsInTotal && it.note != "Portal Baseline" }
             .sortedWith(compareByDescending<AttendanceLog> { it.dateEpochDay }.thenByDescending { it.id })
         var streak = 0
         for (lg in validLogs) {
             if (lg.status.countsAsPresent) streak++ else break
         }
 
-        val byDay = logs.filter { it.status.countsInTotal }.groupBy { LocalDate.ofEpochDay(it.dateEpochDay).dayOfWeek }
+        val byDay = logs.filter { it.status.countsInTotal && it.note != "Portal Baseline" }
+            .groupBy { LocalDate.ofEpochDay(it.dateEpochDay).dayOfWeek }
         val weakest = byDay.mapValues { (_, list) ->
-            val a = list.count { it.status.countsAsPresent }.toFloat()
-            if (list.isEmpty()) 100f else (a / list.size) * 100f
+            val a = list.filter { it.status.countsAsPresent }.sumOf { it.weight.coerceAtLeast(1) }.toFloat()
+            val t = list.sumOf { it.weight.coerceAtLeast(1) }.toFloat()
+            if (t == 0f) 100f else (a / t) * 100f
         }.minByOrNull { it.value }
         val weakLabel = if (weakest != null && weakest.value < 100f) {
             "${weakest.key.getDisplayName(TextStyle.SHORT, Locale.US)} (${String.format(Locale.US, "%.0f", weakest.value)}%)"
@@ -119,7 +121,7 @@ object AnalyticsEngine {
     }
 
     fun getDayHeatMap(logs: List<AttendanceLog>): Map<Long, DayHeatStatus> {
-        return logs.groupBy { it.dateEpochDay }.mapValues { (_, dayLogs) ->
+        return logs.filter { it.note != "Portal Baseline" }.groupBy { it.dateEpochDay }.mapValues { (_, dayLogs) ->
             val active = dayLogs.filter { it.status.countsInTotal }
             when {
                 active.isEmpty() -> DayHeatStatus.CANCELLED

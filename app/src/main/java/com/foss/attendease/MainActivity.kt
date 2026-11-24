@@ -26,9 +26,10 @@ class MainActivity : FragmentActivity() {
         }
         DailyReminderWorker.scheduleAllReminders(this)
         setContent {
-            var themeMode by remember { mutableIntStateOf(2) } // 0=System, 1=Light, 2=Dark
-            val darkTheme = when (themeMode) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
             val context = LocalContext.current
+            val themePrefs = remember { context.getSharedPreferences("attendease_prefs", android.content.Context.MODE_PRIVATE) }
+            var themeMode by remember { mutableIntStateOf(themePrefs.getInt("theme_mode", 2)) } // 0=System, 1=Light, 2=Dark
+            val darkTheme = when (themeMode) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
             val baseScheme = when {
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
                 darkTheme -> darkColorScheme()
@@ -38,7 +39,10 @@ class MainActivity : FragmentActivity() {
 
             MaterialTheme(colorScheme = colorScheme) {
                 val vm: AcademicViewModel = viewModel()
-                MainScreen(viewModel = vm, themeMode = themeMode, onThemeChange = { themeMode = it })
+                MainScreen(viewModel = vm, themeMode = themeMode, onThemeChange = {
+                    themeMode = it
+                    themePrefs.edit().putInt("theme_mode", it).apply()
+                })
             }
         }
     }

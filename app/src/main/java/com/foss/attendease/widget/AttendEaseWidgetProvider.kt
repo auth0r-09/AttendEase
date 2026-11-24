@@ -63,11 +63,20 @@ class AttendEaseWidgetProvider : AppWidgetProvider() {
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
                         val dao = AppDatabase.getDatabase(context).academicDao()
+                        val todayEpoch = LocalDate.now().toEpochDay()
+                        val baseStart = timeSlot.substringBefore(" -").trim()
+                        val existing = dao.getAllLogsOnce().filter {
+                            it.subjectId == subjectId && it.dateEpochDay == todayEpoch &&
+                                it.timeSlot.substringBefore(" -").trim() == baseStart
+                        }
+                        val keepId = existing.firstOrNull()?.id ?: 0
+                        existing.drop(1).forEach { dao.deleteLog(it) }
                         dao.insertLog(
                             AttendanceLog(
+                                id = keepId,
                                 subjectId = subjectId,
-                                dateEpochDay = LocalDate.now().toEpochDay(),
-                                timeSlot = timeSlot,
+                                dateEpochDay = todayEpoch,
+                                timeSlot = baseStart,
                                 status = status,
                                 weight = weight
                             )
@@ -106,7 +115,8 @@ class AttendEaseWidgetProvider : AppWidgetProvider() {
             val todayEpoch = today.toEpochDay()
             val dow = today.dayOfWeek.value
 
-            val subjects = dao.getAllSubjectsOnce()
+            val activeSem = context.getSharedPreferences("attendease_prefs", Context.MODE_PRIVATE).getInt("selected_semester", 5)
+            val subjects = dao.getAllSubjectsOnce().filter { it.semester == activeSem }
             val subjectMap = subjects.associateBy { it.id }
             val allLogs = dao.getAllLogsOnce()
             val todayLogs = allLogs.filter { it.dateEpochDay == todayEpoch }

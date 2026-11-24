@@ -255,9 +255,9 @@ fun TodayScreen(
                             StatChip("Need Attn", "${report.recoveryHrsNeeded} lec", Color(0xFFF87171), Modifier.weight(1f))
                         }
                         val epochNow = activeDate.toEpochDay()
-                        val isHolidayDay = heatMap[epochNow]?.name == "HOLIDAY"
+                        val isHolidayDay = heatMap[epochNow]?.name == "CANCELLED"
                         val schedSlotsForDay = allSlots.filter { it.dayOfWeek == activeDate.dayOfWeek.value }
-                        val logsForDay = allLogs.filter { it.dateEpochDay == epochNow }
+                        val logsForDay = allLogs.filter { it.dateEpochDay == epochNow && it.note != "Portal Baseline" }
                         val cancelledSlotStarts = logsForDay
                             .filter { it.status == AttendanceStatus.CANCELLED }
                             .map { it.timeSlot.substringBefore(" -").trim() }
