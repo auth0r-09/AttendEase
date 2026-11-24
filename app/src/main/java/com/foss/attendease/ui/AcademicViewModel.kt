@@ -30,7 +30,7 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
 
     init {
         _lockMode.value = lockPrefs.getInt("attendance_lock_mode", 0)
-        viewModelScope.launch {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             val all = dao.getAllLogsOnce()
             val subMap = dao.getAllSubjectsOnce().associate { it.id to it.name }
             val activeNonSubs = all.filter {
