@@ -164,7 +164,7 @@ fun AcademicsScreen(
                 val ovPctNow = if (totCondNow == 0) 100f else (totAttNow * 100f / totCondNow)
                 canvas.drawRoundRect(margin, y, pageWidth - margin, y + 42f, 8f, 8f, boxPaint)
                 canvas.drawText(
-                    String.format(Locale.US, "Overall Attendance: %.1f%% (%d / %d hrs)", ovPctNow, totAttNow, totCondNow),
+                    String.format(Locale.US, "Overall Attendance: %.1f%% (%d / %d sessions)", ovPctNow, totAttNow, totCondNow),
                     margin + 12f,
                     y + 17f,
                     subTitlePaint
@@ -207,7 +207,7 @@ fun AcademicsScreen(
                         }
                         canvas.drawText(shortTitle, margin, y, bodyPaint)
                         canvas.drawText(typeStr, margin + 210f, y, mutedPaint)
-                        canvas.drawText("${item.attended} / ${item.totalConducted} hrs", margin + 295f, y, bodyPaint)
+                        canvas.drawText("${item.attended} / ${item.totalConducted} sess", margin + 295f, y, bodyPaint)
                         canvas.drawText(String.format(Locale.US, "%.1f%%", item.percentage), margin + 375f, y, statusPaint)
                         canvas.drawText(if (item.isBelowTarget) "Below ${item.subject.targetPercentage}%" else "Safe", margin + 455f, y, statusPaint)
                         y += 13f

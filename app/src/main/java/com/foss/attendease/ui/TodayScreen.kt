@@ -226,7 +226,7 @@ fun TodayScreen(
                                 color = accent
                             )
                             Text(
-                                "${report.totalAttendedHrs} / ${report.totalConductedHrs} hrs • ${if (isSafe) "On Track (75%+)" else "Below 75% Target"}",
+                                "${report.totalAttendedHrs} / ${report.totalConductedHrs} sessions • ${if (isSafe) "On Track (75%+)" else "Below 75% Target"}",
                                 fontSize = 12.sp,
                                 color = Color(0xFF8E9BAE)
                             )
@@ -250,9 +250,9 @@ fun TodayScreen(
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (isSafe) {
-                            StatChip("Safe Bunk", "${report.totalSafeBunkHrs} hrs", EmeraldSafe, Modifier.weight(1f))
+                            StatChip("Safe Bunk", "${report.totalSafeBunkHrs} lec", EmeraldSafe, Modifier.weight(1f))
                         } else {
-                            StatChip("Need Attn", "${report.recoveryHrsNeeded} hrs", Color(0xFFF87171), Modifier.weight(1f))
+                            StatChip("Need Attn", "${report.recoveryHrsNeeded} lec", Color(0xFFF87171), Modifier.weight(1f))
                         }
                         StatChip("Streak", "${report.currentStreak}d", IndigoAccent, Modifier.weight(1f))
                         StatChip("Weakest", report.weakestDayLabel, AmberWarn, Modifier.weight(1f))
@@ -1409,14 +1409,13 @@ fun TodayScreen(
             analytics.map { item ->
                 val sub = item.subject
                 val addedHrs = simulatedDates.sumOf { d ->
-                    allSlots.filter { it.subjectId == sub.id && it.dayOfWeek == d.dayOfWeek.value }
-                        .sumOf { it.weight }
+                    allSlots.count { it.subjectId == sub.id && it.dayOfWeek == d.dayOfWeek.value }
                 }
                 val subLogs = allLogs.filter { it.subjectId == sub.id }
-                val curAtt = subLogs.filter {
+                val curAtt = subLogs.count {
                     it.status == AttendanceStatus.PRESENT || it.status == AttendanceStatus.LATE || it.status == AttendanceStatus.SUBSTITUTE
-                }.sumOf { it.weight }
-                val curTot = subLogs.filter { it.status != AttendanceStatus.CANCELLED }.sumOf { it.weight }
+                }
+                val curTot = subLogs.count { it.status != AttendanceStatus.CANCELLED }
                 val curPct = if (curTot > 0) (curAtt * 100f / curTot) else null
                 val newAtt = if (plannerMode == 1 || plannerMode == 2) curAtt + addedHrs else curAtt
                 val newTot = curTot + addedHrs
@@ -1432,18 +1431,18 @@ fun TodayScreen(
                         val alreadyMissed = (curTot - curAtt).coerceAtLeast(0)
                         val remainingBunkBudget = (maxTotalMissAllowed - alreadyMissed).coerceAtLeast(0)
                         if (newPct >= tgt) {
-                            "Sem Bunk Budget: $remainingBunkBudget hr(s) left (out of $addedHrs rem)"
+                            "Sem Bunk Budget: $remainingBunkBudget session(s) left (out of $addedHrs rem)"
                         } else {
                             "Even 100% attendance reaches ${String.format(Locale.ENGLISH, "%.1f%%", newPct)} (below $tgt%)"
                         }
                     }
                     newPct >= tgt -> {
                         val extraSkip = kotlin.math.floor((newAtt * 100.0 / tgt) - newTot).toInt().coerceAtLeast(0)
-                        if (extraSkip > 0) "Safe • Can still skip $extraSkip hr(s)" else "On edge • 0 hrs skip buffer"
+                        if (extraSkip > 0) "Safe • Can still skip $extraSkip session(s)" else "On edge • 0 skip buffer"
                     }
                     else -> {
                         val needAttend = kotlin.math.ceil(((tgt * newTot) - (100.0 * newAtt)) / (100.0 - tgt)).toInt().coerceAtLeast(1)
-                        "Below $tgt% • Attend next $needAttend hr(s) to recover"
+                        "Below $tgt% • Attend next $needAttend session(s) to recover"
                     }
                 }
                 SimRow(
@@ -1487,8 +1486,8 @@ fun TodayScreen(
                             if (simulatedDates.isNotEmpty()) {
                                 val firstStr = simulatedDates.first().format(DateTimeFormatter.ofPattern("d MMM"))
                                 val lastStr = simulatedDates.last().format(DateTimeFormatter.ofPattern("d MMM"))
-                                if (firstStr == lastStr) "Simulating $firstStr ($totalSimHours hrs)"
-                                else "Simulating $firstStr → $lastStr ($totalSimHours hrs)"
+                                if (firstStr == lastStr) "Simulating $firstStr ($totalSimHours sessions)"
+                                else "Simulating $firstStr → $lastStr ($totalSimHours sessions)"
                             } else "No scheduled classes in range",
                             color = Color(0xFFA5B4FC),
                             fontSize = 12.sp,

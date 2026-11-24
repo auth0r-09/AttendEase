@@ -49,12 +49,12 @@ object AnalyticsEngine {
         latePenaltyRatio: Int = 0
     ): SubjectAnalytics {
         val subjectLogs = logs.filter { it.subjectId == subject.id }
-        val rawAttended = subjectLogs.filter { it.status.countsAsPresent }.sumOf { it.weight }
+        val rawAttended = subjectLogs.count { it.status.countsAsPresent }
         val lateSessions = subjectLogs.count { it.status == AttendanceStatus.LATE }
         val latePenalty = if (latePenaltyRatio > 0) lateSessions / latePenaltyRatio else 0
         val attended = (rawAttended - latePenalty).coerceAtLeast(0)
 
-        val totalConducted = subjectLogs.filter { it.status.countsInTotal }.sumOf { it.weight }
+        val totalConducted = subjectLogs.count { it.status.countsInTotal }
         val cancelled = subjectLogs.count { !it.status.countsInTotal }
         val percentage = if (totalConducted == 0) 100f else (attended.toFloat() / totalConducted) * 100f
 
@@ -70,13 +70,13 @@ object AnalyticsEngine {
             val ratio = attended.toDouble() / totalConducted.toDouble()
             if (ratio >= target) {
                 val safeToSkip = floor(((attended - target * totalConducted) / target) + 1e-9).toInt().coerceAtLeast(0)
-                if (safeToSkip > 0) "You can safely miss $safeToSkip upcoming hr(s)"
+                if (safeToSkip > 0) "You can safely miss $safeToSkip upcoming session(s)"
                 else if (percentage >= 99.9f) "Perfect • 100% attendance intact"
                 else "Borderline • Attend next session"
             } else {
                 val mustAttend = ceil(((target * totalConducted - attended) / (1.0 - target)) - 1e-9).toInt().coerceAtLeast(1)
                 recoveryDateStr = predictRecoveryDate(subject.id, attended, totalConducted, target, slots)
-                "Attend next $mustAttend hr(s) continuously for ${subject.targetPercentage}%"
+                "Attend next $mustAttend session(s) continuously for ${subject.targetPercentage}%"
             }
         }
         return SubjectAnalytics(
@@ -141,8 +141,8 @@ object AnalyticsEngine {
                 val d = LocalDate.ofEpochDay(it.dateEpochDay)
                 !d.isBefore(start) && !d.isAfter(end) && it.status.countsInTotal
             }
-            val att = wk.filter { it.status.countsAsPresent }.sumOf { it.weight }
-            val tot = wk.sumOf { it.weight }
+            val att = wk.count { it.status.countsAsPresent }
+            val tot = wk.size
             val pct = if (tot == 0) 0f else (att.toFloat() / tot) * 100f
             val lbl = if (w == 0) "This\nweek" else start.format(fmt)
             WeekTrendPoint(lbl, pct, att, tot)
@@ -154,7 +154,7 @@ object AnalyticsEngine {
         if (subSlots.isEmpty()) return null
         var att = curAtt; var tot = curTot; var cursor = LocalDate.now().plusDays(1)
         for (i in 1..90) {
-            val dayWeight = subSlots.filter { it.dayOfWeek == cursor.dayOfWeek.value }.sumOf { it.weight }
+            val dayWeight = subSlots.count { it.dayOfWeek == cursor.dayOfWeek.value }
             if (dayWeight > 0) {
                 att += dayWeight; tot += dayWeight
                 if (att.toDouble() / tot >= target) {
@@ -194,7 +194,7 @@ object AnalyticsEngine {
             val daySlots = slots.filter { it.dayOfWeek == dow }
             if (!collegeDaysOnly || daySlots.isNotEmpty()) {
                 daySlots.forEach { sl ->
-                    addedMissed[sl.subjectId] = (addedMissed[sl.subjectId] ?: 0) + sl.weight
+                    addedMissed[sl.subjectId] = (addedMissed[sl.subjectId] ?: 0) + 1
                 }
                 counted++
             }
@@ -213,10 +213,10 @@ object AnalyticsEngine {
                 "No classes scheduled"
             } else if ((projPct ?: 0f) >= item.subject.targetPercentage.toFloat()) {
                 val canSkip = floor(((item.attended - target * newTot) / target) + 1e-9).toInt().coerceAtLeast(0)
-                if (canSkip == 0) "On edge (0 hrs buffer)" else "Safe buffer: $canSkip hr(s)"
+                if (canSkip == 0) "On edge (0 buffer)" else "Safe buffer: $canSkip session(s)"
             } else {
                 val need = ceil(((target * newTot - item.attended) / (1.0 - target)) - 1e-9).toInt().coerceAtLeast(1)
-                "Must attend next $need hr(s)"
+                "Must attend next $need session(s)"
             }
 
             TripSimResult(

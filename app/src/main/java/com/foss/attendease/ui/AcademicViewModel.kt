@@ -92,7 +92,7 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
             )
         }
         triggerAutoLocalBackup()
-        onDone("Baseline calibrated: $cleanAtt / $cleanCond hrs")
+        onDone("Baseline calibrated: $cleanAtt / $cleanCond sessions")
     }
 
     private val oneTimeVerifiedCredits = java.util.concurrent.atomic.AtomicInteger(0)
@@ -617,7 +617,7 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
             canvas.drawText(
                 String.format(
                     java.util.Locale.ENGLISH,
-                    "Overall Attendance: %.1f%%   |   Attended: %d hrs   |   Conducted: %d hrs   |   Subjects: %d",
+                    "Overall Attendance: %.1f%%   |   Attended: %d   |   Conducted: %d   |   Subjects: %d",
                     overallPct, totalAtt, totalCond, subjects.size
                 ),
                 left + 10f,
