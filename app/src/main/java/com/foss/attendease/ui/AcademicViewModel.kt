@@ -175,13 +175,16 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
 
     val subjectAnalytics: StateFlow<List<SubjectAnalytics>> = combine(subjects, logs, allSlots, latePenaltyRatio) { s, l, sl, ratio ->
         s.map { AnalyticsEngine.computeSubjectAnalytics(it, l, sl, ratio) }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val homeReport = combine(subjectAnalytics, logs) { an, lg ->
         AnalyticsEngine.computeHomeReport(an, lg)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeReport(100f, 0, 0, 0, 0, 0, "None"))
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeReport(100f, 0, 0, 0, 0, 0, "None"))
 
     val dayHeatMap = logs.map { AnalyticsEngine.getDayHeatMap(it) }
+        .flowOn(kotlinx.coroutines.Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap<Long, DayHeatStatus>())
 
         init {

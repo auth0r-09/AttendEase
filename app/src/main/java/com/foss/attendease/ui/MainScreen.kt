@@ -26,18 +26,21 @@ fun MainScreen(viewModel: AcademicViewModel, themeMode: Int = 0, onThemeChange: 
     var selectedTab by remember { mutableIntStateOf(0) }
     var showSettings by remember { mutableStateOf(false) }
     var detailSubjectId by remember { mutableStateOf<Int?>(null) }
-    val analytics by viewModel.subjectAnalytics.collectAsState()
     val currentSem by viewModel.selectedSemester.collectAsState()
     var semMenuOpen by remember { mutableStateOf(false) }
+    val stateHolder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
 
-    val detailItem = analytics.find { it.subject.id == detailSubjectId }
     if (showSettings) {
         SettingsScreen(viewModel = viewModel, themeMode = themeMode, onThemeChange = onThemeChange, onBack = { showSettings = false })
         return
     }
-    if (detailItem != null) {
-        SubjectDetailScreen(item = detailItem, viewModel = viewModel, onBack = { detailSubjectId = null })
-        return
+    if (detailSubjectId != null) {
+        val analytics by viewModel.subjectAnalytics.collectAsState()
+        val detailItem = analytics.find { it.subject.id == detailSubjectId }
+        if (detailItem != null) {
+            SubjectDetailScreen(item = detailItem, viewModel = viewModel, onBack = { detailSubjectId = null })
+            return
+        }
     }
 
     Scaffold(
@@ -316,11 +319,13 @@ fun MainScreen(viewModel: AcademicViewModel, themeMode: Int = 0, onThemeChange: 
         }
     ) { inner ->
         val topOnlyMod = Modifier.padding(top = inner.calculateTopPadding())
-        when (selectedTab) {
-            0 -> TodayScreen(viewModel, topOnlyMod, onOpenSettings = { showSettings = true }, onOpenSubject = { detailSubjectId = it })
-            1 -> SubjectsScreen(viewModel, topOnlyMod, onOpenSubject = { detailSubjectId = it })
-            2 -> TimetableScreen(viewModel, topOnlyMod)
-            3 -> AcademicsScreen(viewModel, topOnlyMod)
+        stateHolder.SaveableStateProvider(selectedTab) {
+            when (selectedTab) {
+                0 -> TodayScreen(viewModel, topOnlyMod, onOpenSettings = { showSettings = true }, onOpenSubject = { detailSubjectId = it })
+                1 -> SubjectsScreen(viewModel, topOnlyMod, onOpenSubject = { detailSubjectId = it })
+                2 -> TimetableScreen(viewModel, topOnlyMod)
+                3 -> AcademicsScreen(viewModel, topOnlyMod)
+            }
         }
     }
 }
