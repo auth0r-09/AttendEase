@@ -929,15 +929,17 @@ fun AcademicsScreen(
                 modifier = Modifier.fillMaxSize(),
                 color = Color(0xFF090C12)
             ) {
+                val totalHrs = visibleLogs.sumOf { it.weight }
+                val totalSessions = visibleLogs.size
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .statusBarsPadding()
                         .navigationBarsPadding()
-                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Sticky Top Bar with Close Button & Total Count Badge
+                    // 1. Clean Minimal Top Bar (No filler subtitle)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -951,262 +953,310 @@ fun AcademicsScreen(
                             IconButton(
                                 onClick = { historyFilter = null },
                                 modifier = Modifier
-                                    .size(38.dp)
+                                    .size(36.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFF161C28))
+                                    .background(Color(0xFF141924))
                             ) {
                                 Icon(
                                     Icons.Default.Close,
                                     contentDescription = "Close",
                                     tint = Color.White,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(17.dp)
                                 )
                             }
-                            Column {
-                                Text(
-                                    when (activeFilter) {
-                                        "ATTENDED" -> "Attended Sessions"
-                                        "MISSED" -> "Missed Sessions"
-                                        "DUTY_LEAVE" -> "Events & Duty Leave"
-                                        "SWAPPED" -> "Swapped Lectures"
-                                        else -> "All Conducted Sessions"
-                                    },
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 19.sp
-                                )
-                                Text(
-                                    "Tap any tab or subject chip to filter",
-                                    color = Color(0xFF8E9BAE),
-                                    fontSize = 11.5.sp
-                                )
-                            }
+                            Text(
+                                when (activeFilter) {
+                                    "ATTENDED" -> "Attended"
+                                    "MISSED" -> "Missed"
+                                    "DUTY_LEAVE" -> "Events"
+                                    "SWAPPED" -> "Swapped"
+                                    else -> "All Sessions"
+                                },
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 20.sp
+                            )
                         }
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = AccentLavender.copy(alpha = 0.16f)
+                            shape = CircleShape,
+                            color = Color(0xFF151B27),
+                            border = androidx.compose.foundation.BorderStroke(0.8.dp, Color.White.copy(alpha = 0.08f))
                         ) {
                             Text(
-                                "${visibleLogs.sumOf { it.weight }} hrs",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
+                                "$totalHrs hrs • $totalSessions ${if (totalSessions == 1) "class" else "classes"}",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
                                 color = AccentLavender,
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                             )
                         }
                     }
 
-                // Status Filter Row (Attended / Missed / Swapped / All)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(listOf("ATTENDED" to "Attended", "DUTY_LEAVE" to "★ Events", "MISSED" to "Missed", "SWAPPED" to "⇄ Swapped", "ALL" to "All")) { (key, lbl) ->
-                        FilterChip(
-                            selected = activeFilter == key,
-                            onClick = { historyFilter = key },
-                            label = { Text(lbl, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
-                        )
-                    }
-                }
-
-                // Interactive Subject Filter Pills
-                if (perSubjectCounts.isNotEmpty()) {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        item {
-                            FilterChip(
-                                selected = selectedSubjectId == null,
-                                onClick = { selectedSubjectId = null },
-                                label = { Text("All (${statusLogs.sumOf { it.weight }})", fontSize = 11.sp) }
-                            )
-                        }
-                        items(perSubjectCounts, key = { "cnt_${it.first}" }) { (subId, shortLbl, cnt) ->
-                            FilterChip(
-                                selected = selectedSubjectId == subId,
-                                onClick = {
-                                    selectedSubjectId = if (selectedSubjectId == subId) null else subId
-                                },
-                                label = { Text("$shortLbl: $cnt", fontSize = 11.sp) }
-                            )
-                        }
-                    }
-                }
-
-                if (groupedByDate.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        contentAlignment = Alignment.Center
+                    // 2. Unified Segmented Pill Control for Primary Status
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xFF121722),
+                        border = androidx.compose.foundation.BorderStroke(0.6.dp, Color.White.copy(alpha = 0.07f))
                     ) {
-                        Text(
-                            when (activeFilter) {
-                                "ATTENDED" -> "No attended classes found for this filter."
-                                "MISSED" -> "Zero missed classes — 100% clean record!"
-                                "SWAPPED" -> "No lecture swaps recorded yet."
-                                else -> "No attendance logs recorded yet."
-                            },
-                            color = Color(0xFF8E9BAE),
-                            fontSize = 13.sp
-                        )
-                    }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        contentPadding = PaddingValues(bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(groupedByDate, key = { it.first }) { (epochDay, dayLogs) ->
-                            val dateHeader = LocalDate.ofEpochDay(epochDay).format(dateFmt)
-                            val dayHours = dayLogs.sumOf { it.weight }
-                            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                        LazyRow(
+                            modifier = Modifier.padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            items(
+                                listOf(
+                                    "ATTENDED" to "Attended",
+                                    "MISSED" to "Missed",
+                                    "DUTY_LEAVE" to "Events",
+                                    "SWAPPED" to "Swapped",
+                                    "ALL" to "All"
+                                )
+                            ) { (key, lbl) ->
+                                val selected = activeFilter == key
+                                Surface(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable { historyFilter = key },
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (selected) Color(0xFF232C40) else Color.Transparent
                                 ) {
                                     Text(
-                                        dateHeader,
+                                        lbl,
                                         fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF9AA4B8)
-                                    )
-                                    Text(
-                                        "$dayHours ${if (dayHours == 1) "class" else "classes"}",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = Color(0xFF64748B)
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (selected) Color.White else Color(0xFF7D8BA1),
+                                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp)
                                     )
                                 }
-                                dayLogs.forEach { log ->
-                                    val sub = subjectMap[log.subjectId]
-                                    val isSwapped = log.status == AttendanceStatus.SUBSTITUTE ||
-                                        log.note.startsWith("Swapped") ||
-                                        log.note.startsWith("Sub for")
-                                    val isEvent = log.status == AttendanceStatus.DUTY_LEAVE
-                                    val isPresent = log.status.countsAsPresent
-                                    val swapPurple = Color(0xFFA855F7)
-                                    val eventCyan = Color(0xFF38BDF8)
-                                    val badgeCol = when {
-                                        isSwapped -> swapPurple
-                                        isEvent -> eventCyan
-                                        isPresent -> SafeGreen
-                                        else -> DangerRed
-                                    }
-                                    val badgeLabel = when {
-                                        log.status == AttendanceStatus.SUBSTITUTE -> "⇄ Swapped In"
-                                        log.note.startsWith("Swapped with") -> "⇄ Swapped Out"
-                                        isEvent -> "★ Event"
-                                        log.status == AttendanceStatus.LATE -> "Late"
-                                        isPresent -> "Present"
-                                        else -> "Missed"
-                                    }
-                                    val isLabEntry = sub?.type == SubjectType.PRACTICAL || sub?.name?.contains("Lab", ignoreCase = true) == true
-                                    val slotRange = formatSlotRange(log.timeSlot, if (isLabEntry) 2 else log.weight)
-                                    val logDow = LocalDate.ofEpochDay(log.dateEpochDay).dayOfWeek.value
-                                    val logBase = log.timeSlot.removePrefix("Swap (").removeSuffix(")").substringBefore(" -").trim()
-                                    val subSlotsForLog = allSlots.filter { it.subjectId == log.subjectId }
-                                    val matchesTimetable = subSlotsForLog.any { it.dayOfWeek == logDow && it.startTime.substringBefore(" -").trim() == logBase }
-                                    val isExtraEntry = !isSwapped && (
-                                        log.note.contains("Extra", ignoreCase = true) ||
-                                        log.note.contains("Makeup", ignoreCase = true) ||
-                                        log.note.contains("Workshop", ignoreCase = true) ||
-                                        log.note.contains("Guest", ignoreCase = true) ||
-                                        log.note.contains("Remedial", ignoreCase = true) ||
-                                        (subSlotsForLog.isNotEmpty() && log.timeSlot != "Manual" && !matchesTimetable)
-                                    )
+                            }
+                        }
+                    }
 
-                                    Surface(
+                    // 3. Lightweight Borderless Subject Filter Pills
+                    if (perSubjectCounts.isNotEmpty()) {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            item {
+                                val allSel = selectedSubjectId == null
+                                Surface(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .clickable { selectedSubjectId = null },
+                                    shape = CircleShape,
+                                    color = if (allSel) AccentLavender.copy(alpha = 0.20f) else Color(0xFF121722)
+                                ) {
+                                    Text(
+                                        "All  ${statusLogs.sumOf { it.weight }}",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = if (allSel) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (allSel) AccentLavender else Color(0xFF8E9BAE),
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                    )
+                                }
+                            }
+                            items(perSubjectCounts, key = { "cnt_${it.first}" }) { (subId, shortLbl, cnt) ->
+                                val isSel = selectedSubjectId == subId
+                                Surface(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .clickable {
+                                            selectedSubjectId = if (selectedSubjectId == subId) null else subId
+                                        },
+                                    shape = CircleShape,
+                                    color = if (isSel) AccentLavender.copy(alpha = 0.20f) else Color(0xFF121722)
+                                ) {
+                                    Text(
+                                        "$shortLbl  $cnt",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (isSel) AccentLavender else Color(0xFF8E9BAE),
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // 4. Unified Day-Grouped Timeline Cards
+                    if (groupedByDate.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                when (activeFilter) {
+                                    "ATTENDED" -> "No attended sessions found."
+                                    "MISSED" -> "Zero missed classes — clean record!"
+                                    "SWAPPED" -> "No lecture swaps recorded."
+                                    else -> "No sessions found."
+                                },
+                                color = Color(0xFF8E9BAE),
+                                fontSize = 13.sp
+                            )
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            contentPadding = PaddingValues(bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            items(groupedByDate, key = { it.first }) { (epochDay, dayLogs) ->
+                                val dateHeader = LocalDate.ofEpochDay(epochDay).format(dateFmt)
+                                val dayHours = dayLogs.sumOf { it.weight }
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(15.dp))
-                                            .clickable {
-                                                historyFilter = null
-                                                onSubjectClick(log.subjectId)
-                                            },
-                                        shape = RoundedCornerShape(15.dp),
-                                        color = if (isSwapped) Color(0xFF211A30) else Color(0xFF1C2230),
-                                        border = androidx.compose.foundation.BorderStroke(
-                                            0.8.dp,
-                                            if (isSwapped) swapPurple.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.08f)
-                                        )
+                                            .padding(horizontal = 4.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Column(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .padding(end = 8.dp),
-                                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                                            ) {
-                                                Text(
-                                                    sub?.name ?: "Subject",
-                                                    fontSize = 14.sp,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = Color.White,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
+                                        Text(
+                                            dateHeader.uppercase(Locale.ENGLISH),
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 0.6.sp,
+                                            color = Color(0xFF7D8BA1)
+                                        )
+                                        Text(
+                                            "$dayHours hr${if (dayHours > 1) "s" else ""}",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color(0xFF64748B)
+                                        )
+                                    }
+
+                                    // Single sleek container holding all sessions for this day
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(18.dp),
+                                        color = Color(0xFF121722),
+                                        border = androidx.compose.foundation.BorderStroke(0.6.dp, Color.White.copy(alpha = 0.07f))
+                                    ) {
+                                        Column {
+                                            dayLogs.forEachIndexed { idx, log ->
+                                                val sub = subjectMap[log.subjectId]
+                                                val isSwapped = log.status == AttendanceStatus.SUBSTITUTE ||
+                                                    log.note.startsWith("Swapped") ||
+                                                    log.note.startsWith("Sub for")
+                                                val isEvent = log.status == AttendanceStatus.DUTY_LEAVE
+                                                val isPresent = log.status.countsAsPresent
+                                                val swapPurple = Color(0xFFA855F7)
+                                                val eventCyan = Color(0xFF38BDF8)
+                                                val accentCol = when {
+                                                    isSwapped -> swapPurple
+                                                    isEvent -> eventCyan
+                                                    isPresent -> SafeGreen
+                                                    else -> DangerRed
+                                                }
+                                                val badgeLabel = when {
+                                                    log.status == AttendanceStatus.SUBSTITUTE -> "Swapped In"
+                                                    log.note.startsWith("Swapped with") -> "Swapped Out"
+                                                    isEvent -> "Event"
+                                                    log.status == AttendanceStatus.LATE -> "Late"
+                                                    isPresent -> "Present"
+                                                    else -> "Missed"
+                                                }
+                                                val isLabEntry = sub?.type == SubjectType.PRACTICAL || sub?.name?.contains("Lab", ignoreCase = true) == true
+                                                val slotRange = formatSlotRange(log.timeSlot, if (isLabEntry) 2 else log.weight)
+                                                val logDow = LocalDate.ofEpochDay(log.dateEpochDay).dayOfWeek.value
+                                                val logBase = log.timeSlot.removePrefix("Swap (").removeSuffix(")").substringBefore(" -").trim()
+                                                val subSlotsForLog = allSlots.filter { it.subjectId == log.subjectId }
+                                                val matchesTimetable = subSlotsForLog.any { it.dayOfWeek == logDow && it.startTime.substringBefore(" -").trim() == logBase }
+                                                val isExtraEntry = !isSwapped && (
+                                                    log.note.contains("Extra", ignoreCase = true) ||
+                                                    log.note.contains("Makeup", ignoreCase = true) ||
+                                                    log.note.contains("Workshop", ignoreCase = true) ||
+                                                    log.note.contains("Guest", ignoreCase = true) ||
+                                                    log.note.contains("Remedial", ignoreCase = true) ||
+                                                    (subSlotsForLog.isNotEmpty() && log.timeSlot != "Manual" && !matchesTimetable)
                                                 )
+
                                                 Row(
-                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                    verticalAlignment = Alignment.CenterVertically
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clickable {
+                                                            historyFilter = null
+                                                            onSubjectClick(log.subjectId)
+                                                        }
+                                                        .padding(horizontal = 14.dp, vertical = 11.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                                                 ) {
-                                                    Text(
-                                                        slotRange,
-                                                        fontSize = 11.sp,
-                                                        color = Color(0xFF9AA4B8)
+                                                    // Slim vertical status bar
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .width(3.dp)
+                                                            .height(32.dp)
+                                                            .clip(CircleShape)
+                                                            .background(accentCol)
                                                     )
-                                                    Surface(
-                                                        shape = RoundedCornerShape(6.dp),
-                                                        color = AccentLavender.copy(alpha = 0.14f)
+
+                                                    Column(
+                                                        modifier = Modifier.weight(1f),
+                                                        verticalArrangement = Arrangement.spacedBy(2.dp)
                                                     ) {
-                                                        Text(
-                                                            if (isLabEntry) "2h Lab" else "1h",
-                                                            fontSize = 10.sp,
-                                                            fontWeight = FontWeight.Bold,
-                                                            color = AccentLavender,
-                                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
-                                                        )
-                                                    }
-                                                    if (isExtraEntry) {
-                                                        Surface(
-                                                            shape = RoundedCornerShape(6.dp),
-                                                            color = Color(0xFF38BDF8).copy(alpha = 0.16f)
+                                                        Row(
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                                                         ) {
                                                             Text(
-                                                                "★ Extra",
-                                                                fontSize = 10.sp,
-                                                                fontWeight = FontWeight.Bold,
-                                                                color = Color(0xFF38BDF8),
-                                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                                                sub?.name ?: "Subject",
+                                                                fontSize = 14.sp,
+                                                                fontWeight = FontWeight.SemiBold,
+                                                                color = Color.White,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
                                                             )
+                                                            if (isLabEntry) {
+                                                                Text(
+                                                                    "• 2h Lab",
+                                                                    fontSize = 11.sp,
+                                                                    fontWeight = FontWeight.Medium,
+                                                                    color = AccentLavender
+                                                                )
+                                                            } else if (isExtraEntry) {
+                                                                Text(
+                                                                    "• Extra",
+                                                                    fontSize = 11.sp,
+                                                                    fontWeight = FontWeight.Medium,
+                                                                    color = eventCyan
+                                                                )
+                                                            }
                                                         }
+
+                                                        val cleanNote = log.note.takeIf { it.isNotBlank() && !it.startsWith("Holiday") }
+                                                        Text(
+                                                            if (cleanNote != null) "$slotRange  •  $cleanNote" else slotRange,
+                                                            fontSize = 11.5.sp,
+                                                            color = if (isSwapped) Color(0xFFD8B4FE) else Color(0xFF7D8BA1),
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
                                                     }
-                                                }
-                                                if (log.note.isNotBlank() && !log.note.startsWith("Holiday")) {
+
                                                     Text(
-                                                        if (isSwapped) "⇄ ${log.note}" else log.note,
+                                                        badgeLabel,
                                                         fontSize = 11.sp,
-                                                        fontWeight = FontWeight.Medium,
-                                                        color = if (isSwapped) Color(0xFFD8B4FE) else Color(0xFF94A3B8),
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = if (isSwapped) Color(0xFFD8B4FE) else accentCol,
+                                                        modifier = Modifier
+                                                            .clip(CircleShape)
+                                                            .background(accentCol.copy(alpha = 0.14f))
+                                                            .padding(horizontal = 10.dp, vertical = 4.dp)
                                                     )
                                                 }
-                                            }
-                                            Surface(
-                                                shape = RoundedCornerShape(8.dp),
-                                                color = badgeCol.copy(alpha = 0.18f)
-                                            ) {
-                                                Text(
-                                                    badgeLabel,
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = if (isSwapped) Color(0xFFD8B4FE) else badgeCol,
-                                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                                                )
+
+                                                if (idx < dayLogs.lastIndex) {
+                                                    HorizontalDivider(
+                                                        modifier = Modifier.padding(start = 29.dp),
+                                                        thickness = 0.5.dp,
+                                                        color = Color.White.copy(alpha = 0.06f)
+                                                    )
+                                                }
                                             }
                                         }
                                     }
@@ -1217,7 +1267,7 @@ fun AcademicsScreen(
                 }
             }
         }
-    }
+    
 
     // MU NEP 2020 Marks Dialog (All Subjects + Auto-Max-Marks + Emerald Indicator)
     if (showAddScore) {

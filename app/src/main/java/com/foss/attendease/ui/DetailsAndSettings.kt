@@ -541,12 +541,13 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
             )
         ) {
             Surface(modifier = Modifier.fillMaxSize(), color = BgDark) {
+                val totalHrs = filteredSubLogs.sumOf { it.weight }
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .statusBarsPadding()
                         .navigationBarsPadding()
-                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
@@ -561,41 +562,58 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                         ) {
                             IconButton(
                                 onClick = { subHistoryFilter = null },
-                                modifier = Modifier.size(38.dp).clip(CircleShape).background(CardDark)
+                                modifier = Modifier.size(36.dp).clip(CircleShape).background(CardDark)
                             ) {
-                                Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.White, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.White, modifier = Modifier.size(17.dp))
                             }
-                            Column {
-                                Text(item.subject.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1)
-                                Text(
-                                    when (activeSubFilter) {
-                                        "ATTENDED" -> "Attended Sessions"
-                                        "MISSED" -> "Missed Sessions"
-                                        else -> "All Conducted Sessions"
-                                    },
-                                    color = Color(0xFF8E9BAE),
-                                    fontSize = 12.sp
-                                )
-                            }
+                            Text(item.subject.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1)
                         }
-                        Surface(shape = RoundedCornerShape(12.dp), color = AccentPurple.copy(alpha = 0.16f)) {
+                        Surface(
+                            shape = CircleShape,
+                            color = CardDark,
+                            border = androidx.compose.foundation.BorderStroke(0.8.dp, CardBorder)
+                        ) {
                             Text(
-                                "${filteredSubLogs.sumOf { it.weight }} hrs",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
+                                "$totalHrs hrs • ${filteredSubLogs.size} ${if (filteredSubLogs.size == 1) "class" else "classes"}",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
                                 color = AccentPurple,
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                             )
                         }
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("ATTENDED" to "Attended", "MISSED" to "Missed", "ALL" to "Total").forEach { (key, lbl) ->
-                            FilterChip(
-                                selected = activeSubFilter == key,
-                                onClick = { subHistoryFilter = key },
-                                label = { Text(lbl, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
-                            )
+                    // Unified Segmented Control
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = CardDark,
+                        border = androidx.compose.foundation.BorderStroke(0.6.dp, CardBorder)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            listOf("ATTENDED" to "Attended", "MISSED" to "Missed", "ALL" to "Total").forEach { (key, lbl) ->
+                                val selected = activeSubFilter == key
+                                Surface(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable { subHistoryFilter = key },
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (selected) Color(0xFF232C40) else Color.Transparent
+                                ) {
+                                    Box(Modifier.padding(vertical = 7.dp), contentAlignment = Alignment.Center) {
+                                        Text(
+                                            lbl,
+                                            fontSize = 12.sp,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (selected) Color.White else Color(0xFF7D8BA1)
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
 
@@ -604,31 +622,58 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                             Text("No sessions found for this filter.", color = Color(0xFF8E9BAE), fontSize = 13.sp)
                         }
                     } else {
-                        LazyColumn(
+                        Surface(
                             modifier = Modifier.fillMaxWidth().weight(1f),
-                            contentPadding = PaddingValues(bottom = 24.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            shape = RoundedCornerShape(18.dp),
+                            color = CardDark,
+                            border = androidx.compose.foundation.BorderStroke(0.6.dp, CardBorder)
                         ) {
-                            items(filteredSubLogs, key = { "sd_hist_${it.id}_${it.dateEpochDay}_${it.timeSlot}" }) { lg ->
-                                val isPres = lg.status.countsAsPresent
-                                val pillCol = if (isPres) GreenOk else RedMiss
-                                Surface(
-                                    modifier = Modifier.fillMaxWidth().border(0.6.dp, pillCol.copy(alpha = 0.28f), RoundedCornerShape(14.dp)),
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = CardDark
-                                ) {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(vertical = 4.dp)
+                            ) {
+                                items(filteredSubLogs.size, key = { idx ->
+                                    val lg = filteredSubLogs[idx]
+                                    "sd_hist_${lg.id}_${lg.dateEpochDay}_${lg.timeSlot}_$idx"
+                                }) { idx ->
+                                    val lg = filteredSubLogs[idx]
+                                    val isPres = lg.status.countsAsPresent
+                                    val pillCol = if (isPres) GreenOk else RedMiss
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 14.dp, vertical = 11.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .width(3.dp)
+                                                .height(30.dp)
+                                                .clip(CircleShape)
+                                                .background(pillCol)
+                                        )
                                         Column(Modifier.weight(1f)) {
-                                            Text(LocalDate.ofEpochDay(lg.dateEpochDay).format(sdDateFmt), fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                                            Text("${lg.timeSlot}${if (lg.note.isNotBlank()) " • ${lg.note}" else ""}", fontSize = 11.5.sp, color = Color(0xFF8E9BAE), maxLines = 1)
+                                            Text(LocalDate.ofEpochDay(lg.dateEpochDay).format(sdDateFmt), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                                            Text("${lg.timeSlot}${if (lg.note.isNotBlank()) "  •  ${lg.note}" else ""}", fontSize = 11.5.sp, color = Color(0xFF7D8BA1), maxLines = 1)
                                         }
-                                        Surface(shape = RoundedCornerShape(8.dp), color = pillCol.copy(alpha = 0.16f)) {
-                                            Text(lg.status.label, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = pillCol, modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp))
-                                        }
+                                        Text(
+                                            lg.status.label,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = pillCol,
+                                            modifier = Modifier
+                                                .clip(CircleShape)
+                                                .background(pillCol.copy(alpha = 0.14f))
+                                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                    if (idx < filteredSubLogs.lastIndex) {
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(start = 29.dp),
+                                            thickness = 0.5.dp,
+                                            color = CardBorder
+                                        )
                                     }
                                 }
                             }
