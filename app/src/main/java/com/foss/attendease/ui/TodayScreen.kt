@@ -511,81 +511,6 @@ fun TodayScreen(
             }
         }
 
-        // 4B. ACTIVE HOLIDAY BANNER (VISIBLE EVEN WHEN CALENDAR IS COLLAPSED)
-        if (heatMap[activeDate.toEpochDay()] == DayHeatStatus.CANCELLED || dateLogs.any { it.status == AttendanceStatus.CANCELLED && it.note.startsWith("Holiday") }) {
-            item {
-                val activeHolidayNote = remember(allLogs, activeDate) {
-                    allLogs.firstOrNull {
-                        it.dateEpochDay == activeDate.toEpochDay() &&
-                            it.status == AttendanceStatus.CANCELLED &&
-                            it.note.startsWith("Holiday:")
-                    }?.note?.removePrefix("Holiday:")?.trim()
-                }
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(0.8.dp, Color(0xFFA5B4FC).copy(alpha = 0.45f), RoundedCornerShape(18.dp))
-                        .clip(RoundedCornerShape(18.dp))
-                        .clickable {
-                            runWithAttendanceLock(activeDate, "Verify fingerprint to edit holiday") {
-                                showHolidayDialog = true
-                            }
-                        },
-                    shape = RoundedCornerShape(18.dp),
-                    color = Color(0xFF1B2134)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xFFA5B4FC).copy(alpha = 0.16f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.EventBusy,
-                                contentDescription = null,
-                                tint = Color(0xFFA5B4FC),
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                if (!activeHolidayNote.isNullOrBlank()) activeHolidayNote else "Holiday • Classes Off",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                                maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                            )
-                            Text(
-                                if (!activeHolidayNote.isNullOrBlank()) "Holiday marked • Tap to edit note or undo"
-                                else "No classes scheduled • Tap to add a reason",
-                                fontSize = 11.sp,
-                                color = Color(0xFF9AA4B8)
-                            )
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = Color(0xFFA5B4FC).copy(alpha = 0.16f)
-                        ) {
-                            Text(
-                                if (!activeHolidayNote.isNullOrBlank()) "Edit" else "+ Note",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFFA5B4FC),
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
         // 5. TODAY HEADER + EXTRA CLASS BUTTON
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -618,31 +543,196 @@ fun TodayScreen(
         val isDayHoliday = heatMap[activeDate.toEpochDay()] == DayHeatStatus.CANCELLED ||
             dateLogs.any { it.status == AttendanceStatus.CANCELLED && it.note.startsWith("Holiday") }
 
-        if (isDayHoliday && daySlots.isNotEmpty() && !showHolidaySlots) {
+        if (isDayHoliday && !showHolidaySlots) {
             item {
-                Surface(
-                    Modifier.fillMaxWidth().border(0.5.dp, HairlineBorder, RoundedCornerShape(20.dp)),
-                    shape = RoundedCornerShape(20.dp),
-                    color = SurfaceCard
+                val activeHolidayNote = remember(allLogs, activeDate) {
+                    allLogs.firstOrNull {
+                        it.dateEpochDay == activeDate.toEpochDay() &&
+                            it.status == AttendanceStatus.CANCELLED &&
+                            it.note.startsWith("Holiday:")
+                    }?.note?.removePrefix("Holiday:")?.trim()
+                }
+                val holidayTitle = if (!activeHolidayNote.isNullOrBlank()) activeHolidayNote else "College Holiday"
+                val warmGold = Color(0xFFFBBF24)
+                val softLavender = Color(0xFFC4B5FD)
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(
+                            androidx.compose.ui.graphics.Brush.linearGradient(
+                                listOf(
+                                    Color(0xFF231D3B),
+                                    Color(0xFF171E31),
+                                    Color(0xFF241E2C)
+                                )
+                            )
+                        )
+                        .border(
+                            width = 1.dp,
+                            brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                                listOf(
+                                    warmGold.copy(alpha = 0.45f),
+                                    softLavender.copy(alpha = 0.35f),
+                                    Color.White.copy(alpha = 0.08f)
+                                )
+                            ),
+                            shape = RoundedCornerShape(24.dp)
+                        )
+                        .padding(20.dp)
                 ) {
-                    Column(
-                        Modifier.padding(18.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            "${daySlots.size} scheduled ${if (daySlots.size == 1) "class" else "classes"} paused for Holiday",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White
-                        )
-                        Text(
-                            "0% impact on your attendance • Tap Edit above to undo",
-                            fontSize = 12.sp,
-                            color = Color(0xFF8E9BAE)
-                        )
-                        TextButton(onClick = { showHolidaySlots = true }) {
-                            Text("Show scheduled slots", fontSize = 12.sp, color = Color(0xFFA5B4FC))
+                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(
+                                            androidx.compose.ui.graphics.Brush.radialGradient(
+                                                listOf(
+                                                    warmGold.copy(alpha = 0.28f),
+                                                    softLavender.copy(alpha = 0.14f)
+                                                )
+                                            )
+                                        )
+                                        .border(1.dp, warmGold.copy(alpha = 0.35f), RoundedCornerShape(16.dp)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text("🌴", fontSize = 22.sp)
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(
+                                        "OFF-DAY VIBES • NO CLASSES",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = warmGold,
+                                        letterSpacing = 0.9.sp
+                                    )
+                                    Text(
+                                        holidayTitle,
+                                        fontSize = 19.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = Color.White
+                                    )
+                                    Text(
+                                        "Recharge & relax — your attendance streak is safe",
+                                        fontSize = 12.sp,
+                                        color = Color(0xFFCBD5E1)
+                                    )
+                                }
+                            }
+                        }
+
+                        // Status Pills Row
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Surface(
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(12.dp),
+                                color = Color.White.copy(alpha = 0.06f)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text("🛡️", fontSize = 12.sp)
+                                    Text(
+                                        "0% Impact",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = EmeraldSafe
+                                    )
+                                }
+                            }
+                            Surface(
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(12.dp),
+                                color = Color.White.copy(alpha = 0.06f)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text("⏸️", fontSize = 12.sp)
+                                    Text(
+                                        if (daySlots.isEmpty()) "Free Day"
+                                        else "${daySlots.size} ${if (daySlots.size == 1) "Class" else "Classes"} Paused",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = softLavender
+                                    )
+                                }
+                            }
+                        }
+
+                        // Action Footer: Edit / Undo Holiday + Optional Show Schedule
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .border(0.8.dp, warmGold.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        runWithAttendanceLock(activeDate, "Verify fingerprint to edit holiday") {
+                                            showHolidayDialog = true
+                                        }
+                                    },
+                                shape = RoundedCornerShape(12.dp),
+                                color = warmGold.copy(alpha = 0.14f)
+                            ) {
+                                Box(
+                                    modifier = Modifier.padding(vertical = 9.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        "Edit / Undo Holiday",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = warmGold
+                                    )
+                                }
+                            }
+                            if (daySlots.isNotEmpty()) {
+                                Surface(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .border(0.8.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+                                        .clickable { showHolidaySlots = true },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = Color.White.copy(alpha = 0.06f)
+                                ) {
+                                    Box(
+                                        modifier = Modifier.padding(vertical = 9.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            "View Schedule",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color(0xFFE2E8F0)
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
