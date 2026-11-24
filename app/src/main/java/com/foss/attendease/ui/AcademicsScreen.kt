@@ -1370,7 +1370,62 @@ fun AcademicsScreen(
                                         if (isEditUnlocked) Color(0xFF34D399).copy(alpha = 0.45f) else Color(0xFFF59E0B).copy(alpha = 0.45f),
                                         RoundedCornerShape(12.dp)
                                     )
-                                    .clickable { isEditUnlocked = !isEditUnlocked },
+                                    .clickable {
+                                        if (isEditUnlocked) {
+                                            isEditUnlocked = false
+                                        } else {
+                                            var cur: android.content.Context? = context
+                                            var hostActivity: androidx.fragment.app.FragmentActivity? = null
+                                            while (cur is android.content.ContextWrapper) {
+                                                if (cur is androidx.fragment.app.FragmentActivity) {
+                                                    hostActivity = cur
+                                                    break
+                                                }
+                                                cur = cur.baseContext
+                                            }
+                                            if (hostActivity == null) {
+                                                isEditUnlocked = true
+                                            } else {
+                                                try {
+                                                    val authenticators = androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                                                        androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                                                        androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                                                    val bm = androidx.biometric.BiometricManager.from(hostActivity)
+                                                    if (bm.canAuthenticate(authenticators) != androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS) {
+                                                        isEditUnlocked = true
+                                                    } else {
+                                                        val executor = androidx.core.content.ContextCompat.getMainExecutor(hostActivity)
+                                                        val prompt = androidx.biometric.BiometricPrompt(
+                                                            hostActivity,
+                                                            executor,
+                                                            object : androidx.biometric.BiometricPrompt.AuthenticationCallback() {
+                                                                override fun onAuthenticationSucceeded(result: androidx.biometric.BiometricPrompt.AuthenticationResult) {
+                                                                    super.onAuthenticationSucceeded(result)
+                                                                    isEditUnlocked = true
+                                                                }
+                                                                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                                                                    super.onAuthenticationError(errorCode, errString)
+                                                                    if (errorCode != androidx.biometric.BiometricPrompt.ERROR_USER_CANCELED &&
+                                                                        errorCode != androidx.biometric.BiometricPrompt.ERROR_NEGATIVE_BUTTON &&
+                                                                        errorCode != androidx.biometric.BiometricPrompt.ERROR_CANCELED) {
+                                                                        Toast.makeText(context, errString, Toast.LENGTH_SHORT).show()
+                                                                    }
+                                                                }
+                                                            }
+                                                        )
+                                                        val info = androidx.biometric.BiometricPrompt.PromptInfo.Builder()
+                                                            .setTitle("Assessment Marks Locked")
+                                                            .setSubtitle("Verify fingerprint or PIN to edit saved marks")
+                                                            .setAllowedAuthenticators(authenticators)
+                                                            .build()
+                                                        prompt.authenticate(info)
+                                                    }
+                                                } catch (_: Exception) {
+                                                    isEditUnlocked = true
+                                                }
+                                            }
+                                        }
+                                    },
                                 shape = RoundedCornerShape(12.dp),
                                 color = if (isEditUnlocked) Color(0xFF34D399).copy(alpha = 0.12f) else Color(0xFFF59E0B).copy(alpha = 0.12f)
                             ) {
