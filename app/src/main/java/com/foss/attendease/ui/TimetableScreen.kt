@@ -72,8 +72,14 @@ fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier)
     val daySlots = remember(allSlots, activeWeekday) {
         allSlots.filter { it.dayOfWeek == activeWeekday }.sortedBy { it.startTime }
     }
-    val dayHours = daySlots.sumOf { it.weight }
-    val weeklyHours = allSlots.sumOf { it.weight }
+    val dayHours = daySlots.sumOf { sl ->
+        val s = subjects.firstOrNull { it.id == sl.subjectId }
+        if (s?.type == com.foss.attendease.data.SubjectType.PRACTICAL || s?.name?.contains("Lab", ignoreCase = true) == true) 2 else sl.weight
+    }
+    val weeklyHours = allSlots.sumOf { sl ->
+        val s = subjects.firstOrNull { it.id == sl.subjectId }
+        if (s?.type == com.foss.attendease.data.SubjectType.PRACTICAL || s?.name?.contains("Lab", ignoreCase = true) == true) 2 else sl.weight
+    }
 
     Scaffold(
         modifier = modifier,
