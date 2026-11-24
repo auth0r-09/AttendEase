@@ -52,6 +52,24 @@ private fun nextStartSkippingBreak(lastEnd: String): String {
     return if (clean == "13:30") "14:00" else clean
 }
 
+private fun parseTimeToMinutes(raw: String): Int? {
+    val clean = raw.trim()
+    val parts = clean.split(":")
+    if (parts.size != 2) return null
+    val h = parts[0].trim().toIntOrNull() ?: return null
+    val m = parts[1].trim().take(2).toIntOrNull() ?: return null
+    if (h !in 0..23 || m !in 0..59) return null
+    return h * 60 + m
+}
+
+private fun slotsOverlap(startA: String, endA: String, startB: String, endB: String): Boolean {
+    val a1 = parseTimeToMinutes(startA) ?: return startA.trim() == startB.trim()
+    val a2 = parseTimeToMinutes(endA) ?: (a1 + 60)
+    val b1 = parseTimeToMinutes(startB) ?: return startA.trim() == startB.trim()
+    val b2 = parseTimeToMinutes(endB) ?: (b1 + 60)
+    return a1 < b2 && a2 > b1
+}
+
 @Composable
 fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -258,7 +276,7 @@ fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier)
                     val subj = subjects.find { it.id == slot.subjectId }
                     val isLab = slot.weight >= 2 || subj?.type == SubjectType.PRACTICAL || subj?.name?.contains("Lab", ignoreCase = true) == true
                     val accentCol = if (isLab) EmeraldLab else IndigoAccent
-                    val hasClash = daySlots.any { it.id != slot.id && it.startTime == slot.startTime }
+                    val hasClash = daySlots.any { it.id != slot.id && slotsOverlap(slot.startTime, slot.endTime, it.startTime, it.endTime) }
 
                     Surface(
                         Modifier.fillMaxWidth().border(0.5.dp, if (hasClash) AmberWarn else HairlineBorder, RoundedCornerShape(20.dp)),
@@ -357,11 +375,14 @@ fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier)
         val scheduledIdsToday = remember(daySlots) { daySlots.map { it.subjectId }.toSet() }
         val firstUnscheduled = subjects.firstOrNull { it.id !in scheduledIdsToday } ?: subjects.first()
 
+        val initialIsLab = firstUnscheduled.type == SubjectType.PRACTICAL || firstUnscheduled.name.contains("Lab", ignoreCase = true)
         var chosenSub by remember { mutableStateOf(firstUnscheduled) }
-        var weight by remember { mutableIntStateOf(1) }
+        var weight by remember { mutableIntStateOf(if (initialIsLab) 2 else 1) }
         var start by remember { mutableStateOf(initialStart) }
-        var end by remember { mutableStateOf(addHoursToTimeStr(initialStart, weight)) }
+        var end by remember { mutableStateOf(addHoursToTimeStr(initialStart, if (initialIsLab) 2 else 1)) }
         var room by remember { mutableStateOf("") }
+        val overlappingSlot = daySlots.firstOrNull { slotsOverlap(start, end, it.startTime, it.endTime) }
+        val overlappingSubName = overlappingSlot?.let { ov -> subjects.find { it.id == ov.subjectId }?.name ?: "another class" }
 
         val quickStarts = listOf("09:30", "10:30", "11:30", "12:30", "14:00", "15:00", "16:00")
 
@@ -394,10 +415,10 @@ fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier)
                                 selected = isSelected,
                                 onClick = {
                                     chosenSub = s
-                    val autoHrs = 1
-                    weight = autoHrs
-                    end = addHoursToTimeStr(start, autoHrs)
-                                    end = addHoursToTimeStr(start, weight)
+                                    val isLabSub = s.type == SubjectType.PRACTICAL || s.name.contains("Lab", ignoreCase = true)
+                                    val autoHrs = if (isLabSub) 2 else 1
+                                    weight = autoHrs
+                                    end = addHoursToTimeStr(start, autoHrs)
                                 },
                                 colors = FilterChipDefaults.filterChipColors(
                                     containerColor = if (alreadyAdded) EmeraldLab.copy(alpha = 0.16f) else Color.Transparent,
@@ -461,13 +482,32 @@ fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier)
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+
+                    if (overlappingSlot != null) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = AmberWarn.copy(alpha = 0.14f),
+                            modifier = Modifier.fillMaxWidth().border(0.5.dp, AmberWarn.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                        ) {
+                            Text(
+                                "Overlaps with $overlappingSubName (${overlappingSlot.startTime}–${overlappingSlot.endTime}). Pick a free time slot.",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = AmberWarn,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    viewModel.addTimetableSlot(chosenSub.id, selectedDay, start.trim(), end.trim(), room.trim(), weight)
-                    showAddSlot = false
-                }) { Text("Add") }
+                TextButton(
+                    enabled = overlappingSlot == null && start.isNotBlank() && end.isNotBlank(),
+                    onClick = {
+                        viewModel.addTimetableSlot(chosenSub.id, selectedDay, start.trim(), end.trim(), room.trim(), weight)
+                        showAddSlot = false
+                    }
+                ) { Text("Add") }
             },
             dismissButton = { TextButton(onClick = { showAddSlot = false }) { Text("Cancel") } }
         )
