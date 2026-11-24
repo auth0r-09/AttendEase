@@ -30,6 +30,24 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
 
     init {
         _lockMode.value = lockPrefs.getInt("attendance_lock_mode", 0)
+        viewModelScope.launch {
+            val all = dao.getAllLogsOnce()
+            val subMap = dao.getAllSubjectsOnce().associate { it.id to it.name }
+            val activeNonSubs = all.filter {
+                it.status != AttendanceStatus.CANCELLED && it.status != AttendanceStatus.SUBSTITUTE
+            }
+            all.filter { it.status == AttendanceStatus.SUBSTITUTE }.forEach { subLog ->
+                val subBase = subLog.timeSlot.removePrefix("Swap (").removeSuffix(")").substringBefore(" -").trim()
+                val collides = activeNonSubs.any { orig ->
+                    val origBase = orig.timeSlot.substringBefore(" -").trim()
+                    val origName = subMap[orig.subjectId]
+                    orig.dateEpochDay == subLog.dateEpochDay &&
+                        origBase == subBase &&
+                        (origName == null || subLog.note == "Sub for $origName" || subLog.note == "Swapped from $origName")
+                }
+                if (collides) dao.deleteLog(subLog)
+            }
+        }
     }
 
     fun setAttendanceLockMode(mode: Int) {
