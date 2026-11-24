@@ -34,7 +34,7 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
             val all = dao.getAllLogsOnce()
             val subMap = dao.getAllSubjectsOnce().associate { it.id to it.name }
             val activeNonSubs = all.filter {
-                it.status != AttendanceStatus.CANCELLED && it.status != AttendanceStatus.SUBSTITUTE
+                it.status.countsInTotal && it.status != AttendanceStatus.SUBSTITUTE
             }
             all.filter { it.status == AttendanceStatus.SUBSTITUTE }.forEach { subLog ->
                 val subBase = subLog.timeSlot.removePrefix("Swap (").removeSuffix(")").substringBefore(" -").trim()
@@ -105,11 +105,7 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
                 else -> "Attendance is locked"
             }
             _lockFeedback.value = "$label • Unlock in Settings"
-            android.widget.Toast.makeText(
-                getApplication(),
-                "$label. Unlock in Settings to edit.",
-                android.widget.Toast.LENGTH_SHORT
-            ).show()
+            // Handled reactively via lockFeedback StateFlow
             return true
         }
         return false
@@ -189,14 +185,14 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap<Long, DayHeatStatus>())
 
         init {
-        viewModelScope.launch {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             val practicalIds = dao.getAllSubjectsOnce()
-                .filter { it.type == SubjectType.PRACTICAL }
+                .filter { it.type == SubjectType.PRACTICAL || it.name.contains("Lab", ignoreCase = true) }
                 .map { it.id }
                 .toSet()
             dao.getAllSlotsOnce()
-                .filter { it.weight > 1 || it.subjectId in practicalIds }
-                .forEach { if (it.weight != 1) dao.insertSlot(it.copy(weight = 1)) }
+                .filter { it.subjectId in practicalIds && it.weight < 2 }
+                .forEach { dao.insertSlot(it.copy(weight = 2)) }
             dao.getAllLogsOnce()
                 .filter { it.weight > 1 && it.note != "Portal Baseline" && !it.timeSlot.startsWith("Extra") }
                 .forEach { dao.insertLog(it.copy(weight = 1)) }
@@ -209,7 +205,7 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
                     .values.forEach { group ->
                         if (group.size > 1) {
                             // Keep the non-cancelled log if one exists, else the latest id
-                            val keep = group.firstOrNull { it.status != AttendanceStatus.CANCELLED } ?: group.maxBy { it.id }
+                            val keep = group.firstOrNull { it.status.countsInTotal } ?: group.maxBy { it.id }
                             group.filter { it.id != keep.id }.forEach { dao.deleteLog(it) }
                         }
                     }
@@ -378,36 +374,19 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
         triggerAutoLocalBackup()
     }
 
-    fun logSlot(subjectId: Int, timeSlot: String, status: AttendanceStatus, weight: Int = 1, note: String = "") = viewModelScope.launch {
+    fun logSlot(subjectId: Int, timeSlot: String, status: AttendanceStatus, weight: Int = 1, note: String = "") = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
         if (checkOrNotifyLocked(selectedDate.value.toEpochDay())) return@launch
         val epoch = selectedDate.value.toEpochDay()
         val baseStart = timeSlot.substringBefore(" -").trim()
-        val dupes = logs.value.filter {
-            it.subjectId == subjectId && it.dateEpochDay == epoch &&
-                (it.timeSlot == timeSlot || it.timeSlot.substringBefore(" -").trim() == baseStart)
-        }
-        if (status != AttendanceStatus.CANCELLED && status != AttendanceStatus.SUBSTITUTE) {
-            val origSubName = subjects.value.find { it.id == subjectId }?.name
-            val orphanSubs = logs.value.filter {
-                it.dateEpochDay == epoch &&
-                    it.status == AttendanceStatus.SUBSTITUTE &&
-                    (it.timeSlot.substringBefore(" -").trim() == baseStart || it.timeSlot == "Swap ($timeSlot)") &&
-                    (origSubName == null || it.note == "Sub for $origSubName" || it.note == "Swapped from $origSubName")
-            }
-            orphanSubs.forEach { dao.deleteLog(it) }
-        }
-        val keepId = dupes.firstOrNull()?.id ?: 0
-        dupes.drop(1).forEach { dao.deleteLog(it) }
-        dao.insertLog(
-            AttendanceLog(
-                id = keepId,
-                subjectId = subjectId,
-                dateEpochDay = epoch,
-                timeSlot = baseStart,
-                status = status,
-                weight = weight,
-                note = note
-            )
+        val origSubName = subjects.value.find { it.id == subjectId }?.name
+        dao.upsertSlotLogAtomic(
+            subjectId = subjectId,
+            dateEpochDay = epoch,
+            baseStart = baseStart,
+            status = status,
+            weight = weight,
+            note = note,
+            origSubName = origSubName
         )
         triggerAutoLocalBackup()
     }
@@ -550,7 +529,7 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
         triggerAutoLocalBackup()
     }
 
-    fun exportBackup(uri: Uri, onDone: (String) -> Unit) = viewModelScope.launch {
+    fun exportBackup(uri: Uri, onDone: (String) -> Unit) = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
         runCatching {
             val json = BackupManager.exportToJson(
                 dao.getAllSubjectsOnce(),
@@ -562,7 +541,7 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
         }.onSuccess { onDone("Backup exported successfully") }.onFailure { onDone("Export failed: ${it.message}") }
     }
 
-    fun importBackup(uri: Uri, onDone: (String) -> Unit) = viewModelScope.launch {
+    fun importBackup(uri: Uri, onDone: (String) -> Unit) = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
         runCatching {
             val json = getApplication<Application>().contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: ""
             BackupManager.importFromJson(json, dao)
@@ -571,7 +550,7 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
         }.onSuccess { onDone(it) }.onFailure { onDone("Import failed: ${it.message}") }
     }
 
-    fun exportPdfReport(uri: Uri, onDone: (String) -> Unit) = viewModelScope.launch {
+    fun exportPdfReport(uri: Uri, onDone: (String) -> Unit) = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
         runCatching {
             val subjects = dao.getAllSubjectsOnce().filter { it.semester == _selectedSemester.value }
             val allLogsList = dao.getAllLogsOnce()
@@ -651,9 +630,9 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
 
             // Overall Summary Box
             val totalAtt = semLogs.filter {
-                it.status == AttendanceStatus.PRESENT || it.status == AttendanceStatus.LATE || it.status == AttendanceStatus.SUBSTITUTE
+                it.status.countsAsPresent
             }.sumOf { it.weight }
-            val totalCond = semLogs.filter { it.status != AttendanceStatus.CANCELLED }.sumOf { it.weight }
+            val totalCond = semLogs.filter { it.status.countsInTotal }.sumOf { it.weight }
             val overallPct = if (totalCond > 0) (totalAtt * 100f / totalCond) else 0f
 
             canvas.drawRect(left, y - 14f, right, y + 24f, headerBgPaint)
@@ -692,9 +671,9 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
                 }
                 val sLogs = semLogs.filter { it.subjectId == sub.id }
                 val att = sLogs.filter {
-                    it.status == AttendanceStatus.PRESENT || it.status == AttendanceStatus.LATE || it.status == AttendanceStatus.SUBSTITUTE
+                    it.status.countsAsPresent
                 }.sumOf { it.weight }
-                val cond = sLogs.filter { it.status != AttendanceStatus.CANCELLED }.sumOf { it.weight }
+                val cond = sLogs.filter { it.status.countsInTotal }.sumOf { it.weight }
                 val pct = if (cond > 0) (att * 100f / cond) else 100f
                 val isSafe = cond == 0 || pct >= sub.targetPercentage
 
@@ -770,28 +749,26 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
                 y += 13f
             }
 
-            doc.finishPage(page)
-            getApplication<Application>().contentResolver.openOutputStream(uri)?.use { out ->
-                doc.writeTo(out)
+            try {
+                doc.finishPage(page)
+                getApplication<Application>().contentResolver.openOutputStream(uri)?.use { out ->
+                    doc.writeTo(out)
+                }
+            } finally {
+                doc.close()
             }
-            doc.close()
         }.onSuccess { onDone("PDF Attendance Report exported!") }.onFailure { onDone("PDF export failed: ${it.message}") }
     }
 
-    fun exportCsvMuster(uri: Uri, onDone: (String) -> Unit) = viewModelScope.launch {
+    fun exportCsvMuster(uri: Uri, onDone: (String) -> Unit) = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
         runCatching {
             val csv = CsvMusterExporter.buildCsvReport(subjectAnalytics.value); getApplication<Application>().contentResolver.openOutputStream(uri)?.use { it.write(csv.toByteArray()) }
         }.onSuccess { onDone("CSV Muster exported") }.onFailure { onDone("CSV export failed: ${it.message}") }
     }
 
-    fun resetSemester(onDone: (String) -> Unit = {}) = viewModelScope.launch {
+    fun resetSemester(onDone: (String) -> Unit = {}) = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
         val targetSem = _selectedSemester.value
-        val semSubjects = dao.getAllSubjectsOnce().filter { it.semester == targetSem }
-        val semIds = semSubjects.map { it.id }.toSet()
-        dao.getAllLogsOnce().filter { it.subjectId in semIds }.forEach { dao.deleteLog(it) }
-        dao.getAllScoresOnce().filter { it.subjectId in semIds }.forEach { dao.deleteScore(it) }
-        dao.getAllSlotsOnce().filter { it.subjectId in semIds }.forEach { dao.deleteSlot(it) }
-        semSubjects.forEach { dao.deleteSubject(it) }
+        dao.resetSemesterAtomic(targetSem)
         triggerAutoLocalBackup()
         onDone("Semester $targetSem data cleared")
     }

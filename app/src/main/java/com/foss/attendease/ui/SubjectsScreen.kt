@@ -209,8 +209,7 @@ fun SubjectsScreen(
         )
     }
 
-    if (editingSubject != null) {
-        val sub = editingSubject!!
+    editingSubject?.let { sub ->
         SubjectEditorDialog(
             title = "Edit Subject",
             initial = sub,
@@ -227,8 +226,7 @@ fun SubjectsScreen(
     }
 
     // CONSEQUENCE-AWARE SUBJECT DELETE CONFIRMATION DIALOG
-    if (subjectToDelete != null) {
-        val sub = subjectToDelete!!
+    subjectToDelete?.let { sub ->
         val subStat = analytics.find { it.subject.id == sub.id }
         AlertDialog(
         modifier = Modifier

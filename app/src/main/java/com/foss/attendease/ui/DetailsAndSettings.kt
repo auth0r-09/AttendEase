@@ -762,7 +762,7 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                     Surface(Modifier.fillMaxWidth().border(0.5.dp, GreenOk.copy(alpha = 0.4f), RoundedCornerShape(14.dp)), shape = RoundedCornerShape(14.dp), color = GreenOk.copy(alpha = 0.14f)) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(Icons.Default.CheckCircle, null, tint = GreenOk, modifier = Modifier.size(18.dp))
-                            Text(statusMsg!!, color = GreenOk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            Text(statusMsg.orEmpty(), color = GreenOk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         }
                     }
                 }

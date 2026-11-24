@@ -327,8 +327,7 @@ fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier)
     }
 
     // IMPROVED TIMETABLE SLOT DELETE CONFIRMATION DIALOG
-    if (slotToDelete != null) {
-        val sl = slotToDelete!!
+    slotToDelete?.let { sl ->
         val subj = subjects.find { it.id == sl.subjectId }
         val subjName = subj?.name ?: "this class"
         val dayLabel = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday").getOrElse(sl.dayOfWeek - 1) { "this day" }

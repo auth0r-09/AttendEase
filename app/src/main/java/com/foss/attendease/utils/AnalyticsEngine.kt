@@ -66,13 +66,15 @@ object AnalyticsEngine {
         val advisory = if (totalConducted == 0) {
             "No classes logged yet"
         } else {
-            val target = subject.targetPercentage / 100.0
+            val target = (subject.targetPercentage.coerceIn(1, 100)) / 100.0
             val ratio = attended.toDouble() / totalConducted.toDouble()
             if (ratio >= target) {
                 val safeToSkip = floor(((attended - target * totalConducted) / target) + 1e-9).toInt().coerceAtLeast(0)
                 if (safeToSkip > 0) "You can safely miss $safeToSkip upcoming class(es)"
                 else if (percentage >= 99.9f) "Perfect • 100% attendance intact"
                 else "Borderline • Attend next class"
+            } else if (target >= 1.0) {
+                "100% target cannot be recovered after an absence"
             } else {
                 val mustAttend = ceil(((target * totalConducted - attended) / (1.0 - target)) - 1e-9).toInt().coerceAtLeast(1)
                 val holidayEpochs = logs.filter { it.status == AttendanceStatus.CANCELLED && it.note.startsWith("Holiday") }.map { it.dateEpochDay }.toSet()
@@ -215,12 +217,14 @@ object AnalyticsEngine {
             val newTot = item.totalConducted + missed
             val projPct = if (newTot == 0) null else (item.attended.toFloat() / newTot.toFloat()) * 100f
 
-            val target = item.subject.targetPercentage / 100.0
+            val target = (item.subject.targetPercentage.coerceIn(1, 100)) / 100.0
             val postStatus = if (newTot == 0) {
                 "No classes scheduled"
             } else if ((projPct ?: 0f) >= item.subject.targetPercentage.toFloat()) {
                 val canSkip = floor(((item.attended - target * newTot) / target) + 1e-9).toInt().coerceAtLeast(0)
                 if (canSkip == 0) "On edge (0 buffer)" else "Safe buffer: $canSkip class(es)"
+            } else if (target >= 1.0) {
+                "100% target unreachable"
             } else {
                 val need = ceil(((target * newTot - item.attended) / (1.0 - target)) - 1e-9).toInt().coerceAtLeast(1)
                 "Must attend next $need class(es)"

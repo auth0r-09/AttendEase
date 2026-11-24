@@ -90,21 +90,15 @@ class AttendanceActionReceiver : BroadcastReceiver() {
                 val dao = AppDatabase.getDatabase(context).academicDao()
                 val todayEpoch = LocalDate.now().toEpochDay()
                 val baseStart = timeSlot.substringBefore(" -").trim()
-                val existing = dao.getAllLogsOnce().filter {
-                    it.subjectId == subjectId && it.dateEpochDay == todayEpoch &&
-                        it.timeSlot.substringBefore(" -").trim() == baseStart
-                }
-                val keepId = existing.firstOrNull()?.id ?: 0
-                existing.drop(1).forEach { dao.deleteLog(it) }
-                dao.insertLog(
-                    AttendanceLog(
-                        id = keepId,
-                        subjectId = subjectId,
-                        dateEpochDay = todayEpoch,
-                        timeSlot = baseStart,
-                        status = status,
-                        weight = weight
-                    )
+                val origSubName = dao.getAllSubjectsOnce().firstOrNull { it.id == subjectId }?.name
+                dao.upsertSlotLogAtomic(
+                    subjectId = subjectId,
+                    dateEpochDay = todayEpoch,
+                    baseStart = baseStart,
+                    status = status,
+                    weight = 1,
+                    note = "",
+                    origSubName = origSubName
                 )
                 val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 mgr.cancel(notifId)
@@ -133,7 +127,7 @@ class AttendanceActionReceiver : BroadcastReceiver() {
                     NotificationChannel(channelId, "Interactive Class Reminders", NotificationManager.IMPORTANCE_HIGH)
                 )
             }
-            val notifId = 200 + subjectId
+            val notifId = ((subjectId * 31 + timeSlot.hashCode()) and 0x0FFFFFFF) + 200
             fun actionPi(status: AttendanceStatus, reqCode: Int): PendingIntent {
                 val i = Intent(context, AttendanceActionReceiver::class.java).apply {
                     putExtra("subjectId", subjectId)

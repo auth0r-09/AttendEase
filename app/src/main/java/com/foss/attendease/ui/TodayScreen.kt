@@ -795,7 +795,7 @@ fun TodayScreen(
                             else runCatching {
                                 val rawStart = slot.startTime.substringBefore("-").substringBefore("–").trim()
                                 val parts = rawStart.split(":")
-                                val sh = parts[0].trim().toInt()
+                                val sh = parts[0].trim().toIntOrNull() ?: 9
                                 val sm = parts.getOrNull(1)?.trim()?.take(2)?.toInt() ?: 0
                                 val startMin = sh * 60 + sm
                                 val endMin = startMin + (displayHrs * 60)

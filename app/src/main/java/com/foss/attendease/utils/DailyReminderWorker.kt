@@ -73,9 +73,9 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
                     val sub = subjectMap[slot.subjectId] ?: return@mapNotNull null
                     val sLogs = allLogs.filter { it.subjectId == sub.id }
                     val att = sLogs.filter {
-                        it.status == AttendanceStatus.PRESENT || it.status == AttendanceStatus.LATE || it.status == AttendanceStatus.SUBSTITUTE
+                        it.status.countsAsPresent
                     }.sumOf { it.weight }
-                    val cond = sLogs.filter { it.status != AttendanceStatus.CANCELLED }.sumOf { it.weight }
+                    val cond = sLogs.filter { it.status.countsInTotal }.sumOf { it.weight }
                     val pct = if (cond > 0) (att * 100f / cond) else 100f
                     if (cond > 0 && pct < sub.targetPercentage + 2f) {
                         "${sub.name} (${String.format(Locale.ENGLISH, "%.0f%%", pct)})"
@@ -166,8 +166,8 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         private fun scheduleAt(context: Context, mode: String, hour: Int, minute: Int, uniqueName: String, forceUpdate: Boolean) {
             val now = LocalDateTime.now()
             var target = now.withHour(hour).withMinute(minute).withSecond(0)
-            if (now.isAfter(target)) target = target.plusDays(1)
-            val delay = Duration.between(now, target).toMinutes()
+            if (!now.isBefore(target)) target = target.plusDays(1)
+            val delay = Duration.between(now, target).toMinutes().coerceAtLeast(1L)
 
             val req = PeriodicWorkRequestBuilder<DailyReminderWorker>(24, TimeUnit.HOURS)
                 .setInitialDelay(delay, TimeUnit.MINUTES)
