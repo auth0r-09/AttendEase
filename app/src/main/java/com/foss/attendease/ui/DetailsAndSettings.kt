@@ -329,7 +329,8 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                                                     lg.note.startsWith("Swapped with", ignoreCase = true) -> "Cancelled (${lg.note})"
                                                     else -> "${lg.status.label} (${if (item.subject.type == com.foss.attendease.data.SubjectType.PRACTICAL || item.subject.name.contains("Lab", ignoreCase = true)) "2h Lab" else "1h"})"
                                                 }
-                                                Text("• ${lg.timeSlot} — $tag", fontSize = 12.sp, color = Color.White)
+                                                val extraBadge = if (isExtraOrManualLog(lg)) "  ★ Extra" else ""
+                                                Text("• ${lg.timeSlot} — $tag$extraBadge", fontSize = 12.sp, color = if (isExtraOrManualLog(lg)) Color(0xFF38BDF8) else Color.White)
                                             }
                                         }
                                     }
