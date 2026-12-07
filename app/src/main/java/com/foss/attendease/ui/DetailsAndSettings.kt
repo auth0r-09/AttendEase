@@ -835,7 +835,7 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                                 if (isTempUnlocked) "TEMP OPEN" else if (lockMode > 0) "PROTECTED" else "OFF",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (lockMode > 0 && !isTempUnlocked) Color(0xFF10B981) else Color(0xFF94A3B8),
+                                color = if (lockMode > 0 && !isTempUnlocked) Color(0xFF10B981) else AppThemeColors.textSecondary,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
                         }
@@ -1391,7 +1391,7 @@ private fun LabWorkTrackerSection(
                                         task.cleanTitle,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = if (task.stage >= 3) Color(0xFF94A3B8) else AppThemeColors.textPrimary
+                                        color = if (task.stage >= 3) AppThemeColors.textSecondary else AppThemeColors.textPrimary
                                     )
                                 }
                                 IconButton(
@@ -1482,7 +1482,7 @@ private fun LabWorkTrackerSection(
                 Text(
                     "Revert '${task.cleanTitle}' back to $targetName?",
                     fontSize = 13.sp,
-                    color = Color(0xFFCBD5E1)
+                    color = AppThemeColors.textSecondary
                 )
             },
             confirmButton = {
@@ -1514,7 +1514,7 @@ private fun LabWorkTrackerSection(
                 Text(
                     "Are you sure you want to delete '${task.cleanTitle}'? This cannot be undone.",
                     fontSize = 13.sp,
-                    color = Color(0xFFCBD5E1)
+                    color = AppThemeColors.textSecondary
                 )
             },
             confirmButton = {

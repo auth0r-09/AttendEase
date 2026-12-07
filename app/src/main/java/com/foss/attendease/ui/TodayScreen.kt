@@ -396,7 +396,7 @@ fun TodayScreen(
                                                 DayHeatStatus.ALL_PRESENT -> EmeraldSafe
                                                 DayHeatStatus.PARTIAL -> AmberWarn
                                                 DayHeatStatus.ALL_ABSENT -> CoralRisk
-                                                DayHeatStatus.CANCELLED -> Color(0xFF94A3B8)
+                                                DayHeatStatus.CANCELLED -> AppThemeColors.textSecondary
                                                 DayHeatStatus.NONE -> Color.Transparent
                                             }
                                             val bgFill = when {
@@ -436,7 +436,7 @@ fun TodayScreen(
                                                         "$dayNum",
                                                         fontSize = 12.sp,
                                                         fontWeight = if (isSelected || heat != DayHeatStatus.NONE) FontWeight.Bold else FontWeight.Normal,
-                                                        color = if (isSelected) AppThemeColors.textPrimary else Color(0xFFE2E8F0)
+                                                        color = if (isSelected) AppThemeColors.textPrimary else AppThemeColors.textPrimary
                                                     )
                                                 }
                                             }
@@ -456,7 +456,7 @@ fun TodayScreen(
                             LegendRing("Present", EmeraldSafe)
                             LegendRing("Mixed", AmberWarn)
                             LegendRing("Absent", CoralRisk)
-                            LegendRing("Holiday", Color(0xFF94A3B8))
+                            LegendRing("Holiday", AppThemeColors.textSecondary)
                         }
 
                         HorizontalDivider(color = HairlineBorder, thickness = 0.5.dp)
@@ -627,7 +627,7 @@ fun TodayScreen(
                                     Text(
                                         "Recharge & relax — your attendance streak is safe",
                                         fontSize = 12.sp,
-                                        color = Color(0xFFCBD5E1)
+                                        color = AppThemeColors.textSecondary
                                     )
                                 }
                             }
@@ -728,7 +728,7 @@ fun TodayScreen(
                                             "View Schedule",
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = Color(0xFFE2E8F0)
+                                            color = AppThemeColors.textPrimary
                                         )
                                     }
                                 }
@@ -1324,7 +1324,7 @@ fun TodayScreen(
                                                     sPctStr,
                                                     fontSize = 10.sp,
                                                     fontWeight = FontWeight.Bold,
-                                                    color = Color(0xFF94A3B8)
+                                                    color = AppThemeColors.textSecondary
                                                 )
                                             }
                                             Text(
@@ -1383,7 +1383,7 @@ fun TodayScreen(
                                     ) {
                                         Text(
                                             lbl,
-                                            color = if (active) AppThemeColors.textPrimary else Color(0xFF94A3B8),
+                                            color = if (active) AppThemeColors.textPrimary else AppThemeColors.textSecondary,
                                             fontSize = 12.sp,
                                             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
                                         )
@@ -1427,7 +1427,7 @@ fun TodayScreen(
                                 ) {
                                     Text(
                                         tag,
-                                        color = if (active) Color(0xFF7DD3FC) else Color(0xFF94A3B8),
+                                        color = if (active) Color(0xFF7DD3FC) else AppThemeColors.textSecondary,
                                         fontSize = 11.sp,
                                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -1478,7 +1478,7 @@ fun TodayScreen(
                                     ) {
                                         Text(
                                             label,
-                                            color = if (active) accent else Color(0xFF94A3B8),
+                                            color = if (active) accent else AppThemeColors.textSecondary,
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -1547,7 +1547,7 @@ fun TodayScreen(
                                 modifier = Modifier.padding(vertical = 13.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("Cancel", color = Color(0xFF94A3B8), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                Text("Cancel", color = AppThemeColors.textSecondary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                             }
                         }
                         Surface(
@@ -1930,7 +1930,7 @@ fun TodayScreen(
                                     }
                                     Text(
                                         "$curStr → $newStr",
-                                        color = if (row.simHours > 0) accent else Color(0xFF94A3B8),
+                                        color = if (row.simHours > 0) accent else AppThemeColors.textSecondary,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp
                                     )
@@ -2027,7 +2027,7 @@ fun TodayScreen(
                                 Icon(
                                     imageVector = Icons.Outlined.Close,
                                     contentDescription = "Clear",
-                                    tint = Color(0xFF94A3B8),
+                                    tint = AppThemeColors.textSecondary,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }

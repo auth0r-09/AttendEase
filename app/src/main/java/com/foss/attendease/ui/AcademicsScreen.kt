@@ -1559,7 +1559,7 @@ fun AcademicsScreen(
                                     Text(
                                         if (isEditUnlocked) "Lock" else "Tap to Edit",
                                         fontSize = 11.sp,
-                                        color = Color(0xFFE2E8F0),
+                                        color = AppThemeColors.textPrimary,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
