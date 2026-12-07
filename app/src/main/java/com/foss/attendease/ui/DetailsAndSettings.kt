@@ -48,10 +48,10 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val BgDark = Color(0xFF090C12)
-private val CardDark = Color(0xFF121722)
-private val ElevatedPill = Color(0xFF1A2232)
-private val CardBorder = Color.White.copy(alpha = 0.08f)
+private val BgDark @Composable get() = AppThemeColors.bgPrimary
+private val CardDark @Composable get() = AppThemeColors.surfaceCard
+private val ElevatedPill @Composable get() = AppThemeColors.surfaceElevated
+private val CardBorder @Composable get() = AppThemeColors.borderHairline
 private val GreenOk = Color(0xFF10B981)
 private val AmberWarn = Color(0xFFF59E0B)
 private val RedMiss = Color(0xFFEF4444)
@@ -146,11 +146,11 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
         containerColor = BgDark,
         topBar = {
             TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = BgDark, titleContentColor = Color.White, navigationIconContentColor = Color.White),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = BgDark, titleContentColor = AppThemeColors.textPrimary, navigationIconContentColor = AppThemeColors.textPrimary),
                 title = {
                     Column {
                         Text(item.subject.name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        if (item.subject.code.isNotBlank()) Text("${item.subject.code} • ${item.subject.type.name}", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                        if (item.subject.code.isNotBlank()) Text("${item.subject.code} • ${item.subject.type.name}", fontSize = 11.sp, color = AppThemeColors.textSecondary)
                     }
                 },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
@@ -159,11 +159,11 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                         Icon(
                             Icons.Outlined.AssignmentTurnedIn,
                             "Experiments & Assignments",
-                            tint = if (showLabTracker) Color(0xFF06B6D4) else Color.White
+                            tint = if (showLabTracker) Color(0xFF06B6D4) else AppThemeColors.textPrimary
                         )
                     }
                     IconButton(onClick = { showSubCalendar = !showSubCalendar }) {
-                        Icon(Icons.Outlined.CalendarMonth, "Subject Calendar", tint = if (showSubCalendar) AccentPurple else Color.White)
+                        Icon(Icons.Outlined.CalendarMonth, "Subject Calendar", tint = if (showSubCalendar) AccentPurple else AppThemeColors.textPrimary)
                     }
                 }
             )
@@ -199,8 +199,8 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                                 Surface(shape = CircleShape, color = statusColor.copy(alpha = 0.16f)) {
                                     Text(if (item.isBelowTarget) "Below target" else "On track", modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = statusColor)
                                 }
-                                Text("${String.format(Locale.US, "%.2f", item.percentage)}%", style = TextStyle(fontFeatureSettings = "tnum"), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
-                                Text("Target ${item.subject.targetPercentage}% • ${item.subject.credits} Credits", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                                Text("${String.format(Locale.US, "%.2f", item.percentage)}%", style = TextStyle(fontFeatureSettings = "tnum"), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = AppThemeColors.textPrimary)
+                                Text("Target ${item.subject.targetPercentage}% • ${item.subject.credits} Credits", fontSize = 12.sp, color = AppThemeColors.textSecondary)
                             }
                         }
                         Text(item.recoveryDateText ?: item.advisoryText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = statusColor)
@@ -213,7 +213,7 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                             ) {
                                 Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text("${item.attended}", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = GreenOk)
-                                    Text("Attended", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                                    Text("Attended", fontSize = 11.sp, color = AppThemeColors.textSecondary)
                                 }
                             }
                             Surface(
@@ -223,26 +223,26 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                             ) {
                                 Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text("$missedHrs", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = RedMiss)
-                                    Text("Missed", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                                    Text("Missed", fontSize = 11.sp, color = AppThemeColors.textSecondary)
                                 }
                             }
                             Surface(
                                 modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { subHistoryFilter = "ALL" },
                                 shape = RoundedCornerShape(12.dp),
-                                color = Color.White.copy(alpha = 0.05f)
+                                color = AppThemeColors.textPrimary.copy(alpha = 0.05f)
                             ) {
                                 Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("${item.totalConducted}", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                                    Text("Total", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                                    Text("${item.totalConducted}", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary)
+                                    Text("Total", fontSize = 11.sp, color = AppThemeColors.textSecondary)
                                 }
                             }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Surface(Modifier.weight(1f), shape = RoundedCornerShape(12.dp), color = ElevatedPill) {
-                                Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text("Timetable", fontSize = 11.sp, color = Color(0xFF8E9BAE)); Text("$timetableAtt/$timetableTot", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White) }
+                                Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text("Timetable", fontSize = 11.sp, color = AppThemeColors.textSecondary); Text("$timetableAtt/$timetableTot", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary) }
                             }
                             Surface(Modifier.weight(1f), shape = RoundedCornerShape(12.dp), color = ElevatedPill) {
-                                Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text("Manual/Extra", fontSize = 11.sp, color = Color(0xFF8E9BAE)); Text("$manualAtt/$manualTot", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White) }
+                                Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text("Manual/Extra", fontSize = 11.sp, color = AppThemeColors.textSecondary); Text("$manualAtt/$manualTot", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary) }
                             }
                         }
                     }
@@ -254,15 +254,15 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                     Surface(Modifier.fillMaxWidth().border(0.5.dp, CardBorder, RoundedCornerShape(22.dp)), shape = RoundedCornerShape(22.dp), color = CardDark) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(onClick = { subCalMonth = subCalMonth.minusMonths(1) }) { Icon(Icons.Default.ChevronLeft, null, tint = Color.White) }
-                                Text(subCalMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy")), fontWeight = FontWeight.Bold, color = Color.White)
-                                IconButton(onClick = { subCalMonth = subCalMonth.plusMonths(1) }) { Icon(Icons.Default.ChevronRight, null, tint = Color.White) }
+                                IconButton(onClick = { subCalMonth = subCalMonth.minusMonths(1) }) { Icon(Icons.Default.ChevronLeft, null, tint = AppThemeColors.textPrimary) }
+                                Text(subCalMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy")), fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary)
+                                IconButton(onClick = { subCalMonth = subCalMonth.plusMonths(1) }) { Icon(Icons.Default.ChevronRight, null, tint = AppThemeColors.textPrimary) }
                             }
 
                             Row(Modifier.fillMaxWidth()) {
                                 listOf("S", "M", "T", "W", "T", "F", "S").forEach { d ->
                                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                                        Text(d, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF8E9BAE))
+                                        Text(d, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = AppThemeColors.textSecondary)
                                     }
                                 }
                             }
@@ -288,7 +288,7 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                                                 hasPres && hasAbs -> AmberWarn
                                                 hasPres -> GreenOk
                                                 hasAbs -> RedMiss
-                                                else -> Color(0xFF64748B)
+                                                else -> AppThemeColors.textMuted
                                             }
                                             val isSel = subCalDate == d
 
@@ -306,7 +306,7 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                                                     "${d.dayOfMonth}",
                                                     fontSize = 12.sp,
                                                     fontWeight = if (ringCol != Color.Transparent) FontWeight.Bold else FontWeight.Normal,
-                                                    color = Color.White
+                                                    color = AppThemeColors.textPrimary
                                                 )
                                             }
                                         }
@@ -318,7 +318,7 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                                 listOf(GreenOk to "Present", RedMiss to "Absent", SwapPurple to "Swapped").forEach { (col, lbl) ->
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                         Box(Modifier.size(8.dp).border(1.8.dp, col, CircleShape))
-                                        Text(lbl, fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                                        Text(lbl, fontSize = 11.sp, color = AppThemeColors.textSecondary)
                                     }
                                 }
                             }
@@ -341,7 +341,7 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                                                     "Slot Replaced (${sw.note})"
                                                 else -> sw.note.ifBlank { sw.status.label }
                                             }
-                                            Text("• $dStr (${sw.timeSlot}) — $desc", fontSize = 12.sp, color = Color.White)
+                                            Text("• $dStr (${sw.timeSlot}) — $desc", fontSize = 12.sp, color = AppThemeColors.textPrimary)
                                         }
                                     }
                                 }
@@ -351,9 +351,9 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                                 val selLogs = subLogs.filter { it.dateEpochDay == subCalDate!!.toEpochDay() }
                                 Surface(shape = RoundedCornerShape(12.dp), color = ElevatedPill) {
                                     Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text(subCalDate!!.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy")), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                        Text(subCalDate!!.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy")), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary)
                                         if (selLogs.isEmpty()) {
-                                            Text("No class recorded on this date.", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                                            Text("No class recorded on this date.", fontSize = 11.sp, color = AppThemeColors.textSecondary)
                                         } else {
                                             selLogs.forEach { lg ->
                                                 val isExtraSwap = lg.status == AttendanceStatus.SUBSTITUTE || lg.note.startsWith("Swapped from", ignoreCase = true)
@@ -363,7 +363,7 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                                                     else -> "${lg.status.label} (${if (item.subject.type == com.foss.attendease.data.SubjectType.PRACTICAL || item.subject.name.contains("Lab", ignoreCase = true)) "2h Lab" else "1h"})"
                                                 }
                                                 val extraBadge = if (isExtraOrManualLog(lg)) "  ★ Extra" else ""
-                                                Text("• ${lg.timeSlot} — $tag$extraBadge", fontSize = 12.sp, color = if (isExtraOrManualLog(lg)) Color(0xFF38BDF8) else Color.White)
+                                                Text("• ${lg.timeSlot} — $tag$extraBadge", fontSize = 12.sp, color = if (isExtraOrManualLog(lg)) Color(0xFF38BDF8) else AppThemeColors.textPrimary)
                                             }
                                         }
                                     }
@@ -376,14 +376,14 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
 
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("What if...", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("What if...", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary)
                     Surface(Modifier.fillMaxWidth().border(0.5.dp, CardBorder, RoundedCornerShape(22.dp)), shape = RoundedCornerShape(22.dp), color = CardDark) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text("Next classes", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Text("Next classes", color = AppThemeColors.textPrimary, fontWeight = FontWeight.SemiBold)
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     FilledTonalIconButton(onClick = { if (nextClasses > 1) nextClasses-- }, modifier = Modifier.size(32.dp)) { Text("-", fontWeight = FontWeight.Bold) }
-                                    Text("$nextClasses", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                    Text("$nextClasses", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary)
                                     FilledTonalIconButton(onClick = { if (nextClasses < 20) nextClasses++ }, modifier = Modifier.size(32.dp)) { Text("+", fontWeight = FontWeight.Bold) }
                                 }
                             }
@@ -394,7 +394,7 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                                 val scColor = when { newPct >= item.subject.targetPercentage -> GreenOk; newPct >= item.subject.targetPercentage - 10 -> AmberWarn; else -> RedMiss }
                                 Surface(shape = RoundedCornerShape(12.dp), color = scColor.copy(alpha = 0.12f)) {
                                     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text(label, color = Color.White, fontSize = 14.sp)
+                                        Text(label, color = AppThemeColors.textPrimary, fontSize = 14.sp)
                                         Text("${String.format(Locale.US, "%.1f", newPct)}%", style = TextStyle(fontFeatureSettings = "tnum"), color = scColor, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                     }
                                 }
@@ -408,11 +408,11 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                 item {
                     Surface(Modifier.fillMaxWidth().border(0.5.dp, CardBorder, RoundedCornerShape(20.dp)), shape = RoundedCornerShape(20.dp), color = CardDark) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("Assessments & Syllabus", fontWeight = FontWeight.Bold, color = Color.White)
+                            Text("Assessments & Syllabus", fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary)
                             subScores.forEach { sc ->
                                 val pct = (sc.marksObtained / sc.maxMarks) * 100f
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(sc.examName, fontSize = 13.sp, color = Color(0xFF8E9BAE))
+                                    Text(sc.examName, fontSize = 13.sp, color = AppThemeColors.textSecondary)
                                     Text("${sc.marksObtained}/${sc.maxMarks} (${String.format(Locale.US, "%.0f", pct)}%)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (pct >= 40f) GreenOk else RedMiss)
                                 }
                             }
@@ -425,15 +425,15 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                 item {
                     Surface(Modifier.fillMaxWidth().border(0.5.dp, CardBorder, RoundedCornerShape(20.dp)), shape = RoundedCornerShape(20.dp), color = CardDark) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("Upcoming classes", fontWeight = FontWeight.Bold, color = Color.White)
-                            upcomingDates.forEach { (d, time) -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(d.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy")), fontSize = 13.sp, color = Color.White); Text(time, fontSize = 13.sp, color = Color(0xFF8E9BAE)) } }
+                            Text("Upcoming classes", fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary)
+                            upcomingDates.forEach { (d, time) -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(d.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy")), fontSize = 13.sp, color = AppThemeColors.textPrimary); Text(time, fontSize = 13.sp, color = AppThemeColors.textSecondary) } }
                         }
                     }
                 }
             }
 
             if (subLogs.isNotEmpty()) {
-                item { Text("Recent activity (${subLogs.size})", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White) }
+                item { Text("Recent activity (${subLogs.size})", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary) }
                 items(subLogs.take(12), key = { "det_log_${it.id}" }) { lg ->
                     val c = when (lg.status) { AttendanceStatus.CANCELLED -> Color.Gray; AttendanceStatus.ABSENT -> RedMiss; else -> GreenOk }
                     val logDow = LocalDate.ofEpochDay(lg.dateEpochDay).dayOfWeek.value
@@ -452,14 +452,14 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(LocalDate.ofEpochDay(lg.dateEpochDay).format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy")), color = Color.White, fontWeight = FontWeight.Medium)
+                                    Text(LocalDate.ofEpochDay(lg.dateEpochDay).format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy")), color = AppThemeColors.textPrimary, fontWeight = FontWeight.Medium)
                                     if (isExtraLog) {
                                         Surface(shape = CircleShape, color = Color(0xFF38BDF8).copy(alpha = 0.16f)) {
                                             Text("★ Extra", modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF38BDF8))
                                         }
                                     }
                                 }
-                                Text("${lg.timeSlot} • ${if (item.subject.type == com.foss.attendease.data.SubjectType.PRACTICAL || item.subject.name.contains("Lab", ignoreCase = true)) "2h Lab" else "1h"} ${if (lg.note.isNotBlank()) "• ${lg.note}" else ""}", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                                Text("${lg.timeSlot} • ${if (item.subject.type == com.foss.attendease.data.SubjectType.PRACTICAL || item.subject.name.contains("Lab", ignoreCase = true)) "2h Lab" else "1h"} ${if (lg.note.isNotBlank()) "• ${lg.note}" else ""}", fontSize = 11.sp, color = AppThemeColors.textSecondary)
                             }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(lg.status.label, color = c, fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -514,7 +514,7 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                             } else {
                                 viewModel.deleteLog(lg)
                             }
-                        }, modifier = Modifier.size(28.dp)) { Icon(Icons.Outlined.Delete, "Delete", tint = Color(0xFF8E9BAE), modifier = Modifier.size(16.dp)) }
+                        }, modifier = Modifier.size(28.dp)) { Icon(Icons.Outlined.Delete, "Delete", tint = AppThemeColors.textSecondary, modifier = Modifier.size(16.dp)) }
                             }
                         }
                     }
@@ -565,9 +565,9 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                                 onClick = { subHistoryFilter = null },
                                 modifier = Modifier.size(36.dp).clip(CircleShape).background(CardDark)
                             ) {
-                                Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.White, modifier = Modifier.size(17.dp))
+                                Icon(Icons.Default.Close, contentDescription = "Close", tint = AppThemeColors.textPrimary, modifier = Modifier.size(17.dp))
                             }
-                            Text(item.subject.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(item.subject.name, color = AppThemeColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Surface(
                             shape = CircleShape,
@@ -610,7 +610,7 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                                             lbl,
                                             fontSize = 12.sp,
                                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                            color = if (selected) Color.White else Color(0xFF7D8BA1)
+                                            color = if (selected) AppThemeColors.textPrimary else AppThemeColors.textMuted
                                         )
                                     }
                                 }
@@ -620,7 +620,7 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
 
                     if (filteredSubLogs.isEmpty()) {
                         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                            Text("No classes found for this filter.", color = Color(0xFF8E9BAE), fontSize = 13.sp)
+                            Text("No classes found for this filter.", color = AppThemeColors.textSecondary, fontSize = 13.sp)
                         }
                     } else {
                         Surface(
@@ -655,8 +655,8 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                                                 .background(pillCol)
                                         )
                                         Column(Modifier.weight(1f)) {
-                                            Text(LocalDate.ofEpochDay(lg.dateEpochDay).format(sdDateFmt), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-                                            Text("${lg.timeSlot}${if (lg.note.isNotBlank()) "  •  ${lg.note}" else ""}", fontSize = 11.5.sp, color = Color(0xFF7D8BA1), maxLines = 1)
+                                            Text(LocalDate.ofEpochDay(lg.dateEpochDay).format(sdDateFmt), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = AppThemeColors.textPrimary)
+                                            Text("${lg.timeSlot}${if (lg.note.isNotBlank()) "  •  ${lg.note}" else ""}", fontSize = 11.5.sp, color = AppThemeColors.textMuted, maxLines = 1)
                                         }
                                         Text(
                                             lg.status.label,
@@ -746,7 +746,7 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
         containerColor = BgDark,
         topBar = {
             TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = BgDark, titleContentColor = Color.White, navigationIconContentColor = Color.White),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = BgDark, titleContentColor = AppThemeColors.textPrimary, navigationIconContentColor = AppThemeColors.textPrimary),
                 title = { Text("Settings", fontWeight = FontWeight.Bold) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }
             )
@@ -773,8 +773,8 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                 Surface(Modifier.fillMaxWidth().border(0.5.dp, CardBorder, RoundedCornerShape(20.dp)), shape = RoundedCornerShape(20.dp), color = CardDark) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("Minimum Attendance Target", color = Color.White, fontWeight = FontWeight.SemiBold)
-                            Text("Applies across all ${analytics.size} subjects (MU standard: 75%)", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                            Text("Minimum Attendance Target", color = AppThemeColors.textPrimary, fontWeight = FontWeight.SemiBold)
+                            Text("Applies across all ${analytics.size} subjects (MU standard: 75%)", fontSize = 12.sp, color = AppThemeColors.textSecondary)
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(75, 80, 85, 90).forEach { tgt ->
@@ -814,7 +814,7 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("Past Lecture Lock", color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text("Past Lecture Lock", color = AppThemeColors.textPrimary, fontWeight = FontWeight.SemiBold)
                             Text(
                                 when {
                                     isTempUnlocked -> "Temporarily unlocked for 10 min admin edits"
@@ -824,12 +824,12 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                                     else -> "Off • Anyone can edit past or today's records"
                                 },
                                 fontSize = 12.sp,
-                                color = if (lockMode > 0 && !isTempUnlocked) Color(0xFF10B981) else Color(0xFF8E9BAE)
+                                color = if (lockMode > 0 && !isTempUnlocked) Color(0xFF10B981) else AppThemeColors.textSecondary
                             )
                         }
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = (if (lockMode > 0 && !isTempUnlocked) Color(0xFF10B981) else Color(0xFF64748B)).copy(alpha = 0.16f)
+                            color = (if (lockMode > 0 && !isTempUnlocked) Color(0xFF10B981) else AppThemeColors.textMuted).copy(alpha = 0.16f)
                         ) {
                             Text(
                                 if (isTempUnlocked) "TEMP OPEN" else if (lockMode > 0) "PROTECTED" else "OFF",
@@ -908,7 +908,7 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
             item {
                 Surface(Modifier.fillMaxWidth().border(0.5.dp, CardBorder, RoundedCornerShape(20.dp)), shape = RoundedCornerShape(20.dp), color = CardDark) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("App Theme", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("App Theme", color = AppThemeColors.textPrimary, fontWeight = FontWeight.SemiBold)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(1 to "Light", 2 to "Dark", 0 to "System").forEach { (mode, label) ->
                                 FilterChip(selected = themeMode == mode, onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onThemeChange(mode) }, label = { Text(label) }, modifier = Modifier.weight(1f))
@@ -944,8 +944,8 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                                    Text("Morning Briefing (${fmt12h(mHour, mMin)})", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                    Text("Summarizes today's classes & warns if any subject is near 75%", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                                    Text("Morning Briefing (${fmt12h(mHour, mMin)})", color = AppThemeColors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                    Text("Summarizes today's classes & warns if any subject is near 75%", fontSize = 12.sp, color = AppThemeColors.textSecondary)
                                 }
                                 Switch(checked = morningEnabled, onCheckedChange = {
                                     morningEnabled = it
@@ -1009,8 +1009,8 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                                    Text("Evening Wrap-Up (${fmt12h(eHour, eMin)})", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                    Text("Alerts with one-tap Mark All Present if classes are unmarked", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                                    Text("Evening Wrap-Up (${fmt12h(eHour, eMin)})", color = AppThemeColors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                    Text("Alerts with one-tap Mark All Present if classes are unmarked", fontSize = 12.sp, color = AppThemeColors.textSecondary)
                                 }
                                 Switch(checked = eveningEnabled, onCheckedChange = {
                                     eveningEnabled = it
@@ -1084,7 +1084,7 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                             }
                         }
                         HorizontalDivider(color = CardBorder)
-                        SettingsActionRow(Icons.Outlined.Settings, Color(0xFF8E9BAE), "System Notification Settings", "Allow reminders & evening alerts in Android settings") {
+                        SettingsActionRow(Icons.Outlined.Settings, AppThemeColors.textSecondary, "System Notification Settings", "Allow reminders & evening alerts in Android settings") {
                             context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply { putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName) })
                         }
                     }
@@ -1131,12 +1131,12 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                     Text("You are about to permanently wipe all data for the current semester:")
                     Surface(shape = RoundedCornerShape(12.dp), color = ElevatedPill) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("• ${analytics.size} Subject(s) & Syllabi", fontSize = 13.sp, color = Color.White)
-                            Text("• ${allSlots.size} Weekly Timetable Slot(s)", fontSize = 13.sp, color = Color.White)
-                            Text("• ${allLogs.size} Logged Attendance Record(s)", fontSize = 13.sp, color = Color.White)
+                            Text("• ${analytics.size} Subject(s) & Syllabi", fontSize = 13.sp, color = AppThemeColors.textPrimary)
+                            Text("• ${allSlots.size} Weekly Timetable Slot(s)", fontSize = 13.sp, color = AppThemeColors.textPrimary)
+                            Text("• ${allLogs.size} Logged Attendance Record(s)", fontSize = 13.sp, color = AppThemeColors.textPrimary)
                         }
                     }
-                    Text("Tip: Export a JSON backup first if you want to archive this semester's records.", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                    Text("Tip: Export a JSON backup first if you want to archive this semester's records.", fontSize = 12.sp, color = AppThemeColors.textSecondary)
                 }
             },
             confirmButton = {
@@ -1165,10 +1165,10 @@ private fun SettingsActionRow(icon: ImageVector, iconTint: Color, title: String,
     ) {
         Box(Modifier.size(36.dp).clip(CircleShape).background(iconTint.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) { Icon(icon, null, tint = iconTint, modifier = Modifier.size(18.dp)) }
         Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            Text(subtitle, color = Color(0xFF8E9BAE), fontSize = 12.sp)
+            Text(title, color = AppThemeColors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Text(subtitle, color = AppThemeColors.textSecondary, fontSize = 12.sp)
         }
-        Icon(Icons.Default.ChevronRight, null, tint = Color(0xFF8E9BAE))
+        Icon(Icons.Default.ChevronRight, null, tint = AppThemeColors.textSecondary)
     }
 }
 
@@ -1240,18 +1240,18 @@ private fun LabWorkTrackerSection(
                         "Experiments & Assignments",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = AppThemeColors.textPrimary
                     )
                     Text(
                         "$checkedTotal of ${parsed.size} Checked",
                         fontSize = 11.sp,
-                        color = Color(0xFF8E9BAE)
+                        color = AppThemeColors.textSecondary
                     )
                 }
                 FilledTonalButton(
                     onClick = { showAddDialog = true },
                     colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = Color(0xFF1A2232),
+                        containerColor = AppThemeColors.surfaceElevated,
                         contentColor = Color(0xFFA5B4FC)
                     ),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
@@ -1275,7 +1275,7 @@ private fun LabWorkTrackerSection(
                             .fillMaxWidth()
                             .height(6.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(Color(0xFF1A2232)),
+                            .background(AppThemeColors.surfaceElevated),
                         horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         val onlyPerf = (perfCount - writCount).coerceAtLeast(0)
@@ -1319,13 +1319,13 @@ private fun LabWorkTrackerSection(
                             .clip(RoundedCornerShape(50))
                             .clickable { filterTab = key },
                         shape = RoundedCornerShape(50),
-                        color = if (selected) accent.copy(alpha = 0.25f) else Color(0xFF1A2232)
+                        color = if (selected) accent.copy(alpha = 0.25f) else AppThemeColors.surfaceElevated
                     ) {
                         Text(
                             label,
                             fontSize = 11.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (selected) Color.White else Color(0xFF8E9BAE),
+                            color = if (selected) AppThemeColors.textPrimary else AppThemeColors.textSecondary,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                         )
                     }
@@ -1335,13 +1335,13 @@ private fun LabWorkTrackerSection(
             if (visibleList.isEmpty()) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFF1A2232).copy(alpha = 0.6f),
+                    color = AppThemeColors.surfaceElevated.copy(alpha = 0.6f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         "No items yet. Tap + Add to track experiments or assignments.",
                         fontSize = 12.sp,
-                        color = Color(0xFF8E9BAE),
+                        color = AppThemeColors.textSecondary,
                         modifier = Modifier.padding(14.dp)
                     )
                 }
@@ -1353,12 +1353,12 @@ private fun LabWorkTrackerSection(
                         3 -> Color(0xFF10B981).copy(alpha = 0.55f)
                         2 -> Color(0xFFF59E0B).copy(alpha = 0.4f)
                         1 -> Color(0xFF6366F1).copy(alpha = 0.4f)
-                        else -> Color.White.copy(alpha = 0.08f)
+                        else -> AppThemeColors.borderHairline
                     }
 
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = Color(0xFF1A2232),
+                        color = AppThemeColors.surfaceElevated,
                         modifier = Modifier
                             .fillMaxWidth()
                             .border(0.85.dp, cardBorder, RoundedCornerShape(14.dp))
@@ -1391,7 +1391,7 @@ private fun LabWorkTrackerSection(
                                         task.cleanTitle,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = if (task.stage >= 3) Color(0xFF94A3B8) else Color.White
+                                        color = if (task.stage >= 3) Color(0xFF94A3B8) else AppThemeColors.textPrimary
                                     )
                                 }
                                 IconButton(
@@ -1422,7 +1422,7 @@ private fun LabWorkTrackerSection(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(RoundedCornerShape(8.dp))
-                                            .background(if (completed) stepColor.copy(alpha = 0.24f) else Color(0xFF121722))
+                                            .background(if (completed) stepColor.copy(alpha = 0.24f) else AppThemeColors.surfaceCard)
                                             .border(
                                                 width = if (isNextStep) 1.dp else 0.dp,
                                                 color = if (isNextStep) stepColor.copy(alpha = 0.6f) else Color.Transparent,
@@ -1455,8 +1455,8 @@ private fun LabWorkTrackerSection(
                                                 fontWeight = if (completed || isNextStep) FontWeight.Bold else FontWeight.Normal,
                                                 color = when {
                                                     completed -> stepColor
-                                                    isNextStep -> Color.White
-                                                    else -> Color(0xFF64748B)
+                                                    isNextStep -> AppThemeColors.textPrimary
+                                                    else -> AppThemeColors.textMuted
                                                 },
                                                 maxLines = 1
                                             )
@@ -1476,7 +1476,7 @@ private fun LabWorkTrackerSection(
             onDismissRequest = { revertPrompt = null },
             containerColor = CardDark,
             title = {
-                Text("Revert Progress?", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("Revert Progress?", color = AppThemeColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             },
             text = {
                 Text(
@@ -1497,7 +1497,7 @@ private fun LabWorkTrackerSection(
             },
             dismissButton = {
                 TextButton(onClick = { revertPrompt = null }) {
-                    Text("Cancel", color = Color(0xFF8E9BAE))
+                    Text("Cancel", color = AppThemeColors.textSecondary)
                 }
             }
         )
@@ -1508,7 +1508,7 @@ private fun LabWorkTrackerSection(
             onDismissRequest = { deletePrompt = null },
             containerColor = CardDark,
             title = {
-                Text("Delete Item?", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("Delete Item?", color = AppThemeColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             },
             text = {
                 Text(
@@ -1529,7 +1529,7 @@ private fun LabWorkTrackerSection(
             },
             dismissButton = {
                 TextButton(onClick = { deletePrompt = null }) {
-                    Text("Cancel", color = Color(0xFF8E9BAE))
+                    Text("Cancel", color = AppThemeColors.textSecondary)
                 }
             }
         )
@@ -1548,7 +1548,7 @@ private fun LabWorkTrackerSection(
             title = {
                 Text(
                     if (cat == "EXP") "New Experiment" else "New Assignment",
-                    color = Color.White,
+                    color = AppThemeColors.textPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp
                 )
@@ -1567,7 +1567,7 @@ private fun LabWorkTrackerSection(
                                     .clip(RoundedCornerShape(12.dp))
                                     .clickable { cat = key },
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (active) Color(0xFF6366F1) else Color(0xFF1A2232)
+                                color = if (active) Color(0xFF6366F1) else AppThemeColors.surfaceElevated
                             ) {
                                 Box(
                                     modifier = Modifier.padding(vertical = 10.dp),
@@ -1577,7 +1577,7 @@ private fun LabWorkTrackerSection(
                                         label,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = if (active) Color.White else Color(0xFF8E9BAE)
+                                        color = if (active) AppThemeColors.textPrimary else AppThemeColors.textSecondary
                                     )
                                 }
                             }
@@ -1604,7 +1604,7 @@ private fun LabWorkTrackerSection(
                                 },
                                 modifier = Modifier.weight(1f),
                                 colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = Color(0xFF1A2232),
+                                    containerColor = AppThemeColors.surfaceElevated,
                                     contentColor = Color(0xFFA5B4FC)
                                 ),
                                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)
@@ -1625,12 +1625,12 @@ private fun LabWorkTrackerSection(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6366F1))
                 ) {
-                    Text("Add", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("Add", color = AppThemeColors.textPrimary, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showAddDialog = false }) {
-                    Text("Cancel", color = Color(0xFF8E9BAE))
+                    Text("Cancel", color = AppThemeColors.textSecondary)
                 }
             }
         )

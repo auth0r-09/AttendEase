@@ -44,12 +44,12 @@ fun MainScreen(viewModel: AcademicViewModel, themeMode: Int = 0, onThemeChange: 
     }
 
     Scaffold(
-        containerColor = Color(0xFF000000),
+        containerColor = AppThemeColors.bgPure,
         topBar = {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF000000))
+                    .background(AppThemeColors.bgPure)
                     .statusBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -67,7 +67,7 @@ fun MainScreen(viewModel: AcademicViewModel, themeMode: Int = 0, onThemeChange: 
                     )
                     Text(
                         "AttendEase",
-                        color = Color(0xFFF8FAFC),
+                        color = AppThemeColors.textPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
                     )
@@ -96,7 +96,7 @@ fun MainScreen(viewModel: AcademicViewModel, themeMode: Int = 0, onThemeChange: 
                                 semMenuOpen = !semMenuOpen
                             },
                         shape = CircleShape,
-                        color = Color(0xDC131822),
+                        color = AppThemeColors.glassSurface,
                         shadowElevation = 8.dp
                     ) {
                         Row(
@@ -108,7 +108,7 @@ fun MainScreen(viewModel: AcademicViewModel, themeMode: Int = 0, onThemeChange: 
                         ) {
                             Text(
                                 "Sem $currentSem",
-                                color = Color(0xFFF8FAFC),
+                                color = AppThemeColors.textPrimary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -173,7 +173,7 @@ fun MainScreen(viewModel: AcademicViewModel, themeMode: Int = 0, onThemeChange: 
                                                 semMenuOpen = false
                                             },
                                         shape = CircleShape,
-                                        color = if (selected) Color(0xE81C2338) else Color(0xDC131822),
+                                        color = if (selected) AppThemeColors.accentIndigo.copy(alpha = 0.16f) else AppThemeColors.glassSurface,
                                         shadowElevation = 8.dp
                                     ) {
                                         Row(
@@ -189,7 +189,7 @@ fun MainScreen(viewModel: AcademicViewModel, themeMode: Int = 0, onThemeChange: 
                                         ) {
                                             Text(
                                                 "Sem $s",
-                                                color = if (selected) Color(0xFFA5B4FC) else Color(0xFFF8FAFC),
+                                                color = if (selected) AppThemeColors.accentLavender else AppThemeColors.textPrimary,
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.Bold
                                             )
@@ -224,8 +224,8 @@ fun MainScreen(viewModel: AcademicViewModel, themeMode: Int = 0, onThemeChange: 
                     .background(
                         androidx.compose.ui.graphics.Brush.verticalGradient(
                             0.0f to Color.Transparent,
-                            0.45f to Color(0xCC090C12),
-                            1.0f to Color(0xF2090C12)
+                            0.45f to AppThemeColors.navFadeMid,
+                            1.0f to AppThemeColors.navFadeEnd
                         )
                     )
                     .navigationBarsPadding()
@@ -247,7 +247,7 @@ fun MainScreen(viewModel: AcademicViewModel, themeMode: Int = 0, onThemeChange: 
                             shape = CircleShape
                         ),
                     shape = CircleShape,
-                    color = Color(0xCC131822),
+                    color = AppThemeColors.glassNav,
                     shadowElevation = 14.dp
                 ) {
                     BoxWithConstraints(
@@ -285,7 +285,7 @@ fun MainScreen(viewModel: AcademicViewModel, themeMode: Int = 0, onThemeChange: 
                             navItems.forEach { (idx, iconVec, desc) ->
                                 val isSelected = selectedTab == idx
                                 val iconTint by androidx.compose.animation.animateColorAsState(
-                                    targetValue = if (isSelected) Color(0xFF938FFF) else Color(0xFF8E9BAE),
+                                    targetValue = if (isSelected) AppThemeColors.accentIndigo else AppThemeColors.textSecondary,
                                     label = "navIconTint"
                                 )
                                 Box(

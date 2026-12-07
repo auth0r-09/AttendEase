@@ -49,8 +49,8 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
-private val CardDark = Color(0xFF141821)
-private val CardBorder = Color(0xFF222836)
+private val CardDark @Composable get() = AppThemeColors.surfaceCard
+private val CardBorder @Composable get() = AppThemeColors.borderHairline
 private val AccentLavender = Color(0xFF9B95FF)
 private val SafeGreen = Color(0xFF22C55E)
 private val DangerRed = Color(0xFFEF4444)
@@ -348,13 +348,13 @@ fun AcademicsScreen(
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(AppThemeColors.bgPure)
             .padding(horizontal = 16.dp),
         contentPadding = PaddingValues(top = 16.dp, bottom = 136.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Text("Statistics", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Text("Statistics", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary)
         }
 
         // Top 3 Counter Cards
@@ -398,17 +398,17 @@ fun AcademicsScreen(
                     color = CardDark
                 ) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Active avg", fontSize = 12.sp, color = Color(0xFF9AA4B8))
+                        Text("Active avg", fontSize = 12.sp, color = AppThemeColors.textSecondary)
                         Text(
                             if (activeAnalytics.isEmpty()) "—" else "${subjectAvgPct.toInt()}%",
                             fontSize = 24.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color.White
+                            color = AppThemeColors.textPrimary
                         )
                         Text(
                             "All classes: ${overallPct.toInt()}%",
                             fontSize = 11.sp,
-                            color = Color(0xFF7D889E)
+                            color = AppThemeColors.textMuted
                         )
                     }
                 }
@@ -420,17 +420,17 @@ fun AcademicsScreen(
                     color = CardDark
                 ) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("This month", fontSize = 12.sp, color = Color(0xFF9AA4B8))
+                        Text("This month", fontSize = 12.sp, color = AppThemeColors.textSecondary)
                         Text(
                             "$monthPct%",
                             fontSize = 24.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color.White
+                            color = AppThemeColors.textPrimary
                         )
                         Text(
                             "$monthAtt of $monthCond class${if (monthCond == 1) "" else "es"}",
                             fontSize = 11.sp,
-                            color = Color(0xFF7D889E)
+                            color = AppThemeColors.textMuted
                         )
                     }
                 }
@@ -506,20 +506,20 @@ fun AcademicsScreen(
                             if (trendMode == "WEEKLY") "Weekly trend" else "Monthly trend",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = AppThemeColors.textPrimary
                         )
                         Text(
                             if (trendMode == "WEEKLY") "Tap a bar to inspect • Last 8 weeks"
                             else "Tap a bar to inspect • Last 6 months",
                             fontSize = 12.sp,
-                            color = Color(0xFF8E9BAE)
+                            color = AppThemeColors.textSecondary
                         )
                     }
 
                     // Segmented Weekly / Monthly Switcher
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFF1A202C),
+                        color = AppThemeColors.surfaceElevated,
                         border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
                     ) {
                         Row(modifier = Modifier.padding(3.dp)) {
@@ -536,7 +536,7 @@ fun AcademicsScreen(
                                         title,
                                         fontSize = 11.sp,
                                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (active) Color(0xFF0F131A) else Color(0xFF9AA4B8)
+                                        color = if (active) Color(0xFF0F131A) else AppThemeColors.textSecondary
                                     )
                                 }
                             }
@@ -561,19 +561,19 @@ fun AcademicsScreen(
                                 Text(
                                     focusedBucket.fullTitle,
                                     fontSize = 12.sp,
-                                    color = Color(0xFF9AA4B8)
+                                    color = AppThemeColors.textSecondary
                                 )
                                 Text(
                                     "${focusedBucket.pct.toInt()}%",
                                     fontSize = 26.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = Color.White
+                                    color = AppThemeColors.textPrimary
                                 )
                             }
                             Text(
                                 "${focusedBucket.attended} of ${focusedBucket.total} class${if (focusedBucket.total == 1) "" else "es"}",
                                 fontSize = 12.sp,
-                                color = Color(0xFF9AA4B8)
+                                color = AppThemeColors.textSecondary
                             )
                         }
 
@@ -630,14 +630,14 @@ fun AcademicsScreen(
                                     text = b.label,
                                     fontSize = 10.sp,
                                     lineHeight = 12.sp,
-                                    color = if (idx == activeIdx) Color.White else Color(0xFF7D889E),
+                                    color = if (idx == activeIdx) AppThemeColors.textPrimary else AppThemeColors.textMuted,
                                     fontWeight = if (idx == activeIdx) FontWeight.Bold else FontWeight.Normal,
                                     modifier = Modifier.weight(1f)
                                 )
                             }
                         }
 
-                        Text("--- Target 75%", fontSize = 11.sp, color = Color(0xFF7D889E))
+                        Text("--- Target 75%", fontSize = 11.sp, color = AppThemeColors.textMuted)
                     }
                 }
             }
@@ -650,7 +650,7 @@ fun AcademicsScreen(
                 sgpa >= 8.5 -> Color(0xFF10B981)
                 sgpa >= 7.0 -> Color(0xFFA5B4FC)
                 sgpa > 0.0 -> Color(0xFFF59E0B)
-                else -> Color(0xFF8E9BAE)
+                else -> AppThemeColors.textSecondary
             }
             val standingLabel = when {
                 sgpa >= 9.0 -> "Outstanding (O)"
@@ -663,9 +663,9 @@ fun AcademicsScreen(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(0.6.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(22.dp)),
+                    .border(0.6.dp, AppThemeColors.borderHairline, RoundedCornerShape(22.dp)),
                 shape = RoundedCornerShape(22.dp),
-                color = Color(0xFF121722)
+                color = AppThemeColors.surfaceCard
             ) {
                 Column(
                     modifier = Modifier.padding(18.dp),
@@ -682,7 +682,7 @@ fun AcademicsScreen(
                                 "MU NEP 2020 SGPA",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF8E9BAE),
+                                color = AppThemeColors.textSecondary,
                                 letterSpacing = 0.6.sp
                             )
                             Row(
@@ -699,7 +699,7 @@ fun AcademicsScreen(
                                     "/ 10.0",
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = Color(0xFF64748B),
+                                    color = AppThemeColors.textMuted,
                                     modifier = Modifier.padding(bottom = 4.dp)
                                 )
                             }
@@ -797,7 +797,7 @@ fun AcademicsScreen(
                         }
                     }
 
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.07f))
+                    HorizontalDivider(color = AppThemeColors.textPrimary.copy(alpha = 0.07f))
 
                     // Clean 3-Column Data Vault Row (Backup / Restore / CSV)
                     Row(
@@ -808,28 +808,28 @@ fun AcademicsScreen(
                             onClick = { exportBackupLauncher.launch("attendease_backup.json") },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
-                            border = androidx.compose.foundation.BorderStroke(0.75.dp, Color.White.copy(alpha = 0.14f)),
+                            border = androidx.compose.foundation.BorderStroke(0.75.dp, AppThemeColors.textPrimary.copy(alpha = 0.14f)),
                             contentPadding = PaddingValues(vertical = 9.dp)
                         ) {
-                            Text("Backup", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                            Text("Backup", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = AppThemeColors.textPrimary)
                         }
                         OutlinedButton(
                             onClick = { importBackupLauncher.launch(arrayOf("application/json", "*/*")) },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
-                            border = androidx.compose.foundation.BorderStroke(0.75.dp, Color.White.copy(alpha = 0.14f)),
+                            border = androidx.compose.foundation.BorderStroke(0.75.dp, AppThemeColors.textPrimary.copy(alpha = 0.14f)),
                             contentPadding = PaddingValues(vertical = 9.dp)
                         ) {
-                            Text("Restore", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                            Text("Restore", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = AppThemeColors.textPrimary)
                         }
                         OutlinedButton(
                             onClick = { exportCsvLauncher.launch("attendease_report.csv") },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
-                            border = androidx.compose.foundation.BorderStroke(0.75.dp, Color.White.copy(alpha = 0.14f)),
+                            border = androidx.compose.foundation.BorderStroke(0.75.dp, AppThemeColors.textPrimary.copy(alpha = 0.14f)),
                             contentPadding = PaddingValues(vertical = 9.dp)
                         ) {
-                            Text("CSV", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                            Text("CSV", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = AppThemeColors.textPrimary)
                         }
                         OutlinedButton(
                             onClick = { exportPdfLauncher.launch("attendease_sem${currentSem}_report.pdf") },
@@ -927,7 +927,7 @@ fun AcademicsScreen(
         ) {
             Surface(
                 modifier = Modifier.fillMaxSize(),
-                color = Color(0xFF090C12)
+                color = AppThemeColors.bgPrimary
             ) {
                 val totalHrs = visibleLogs.sumOf { it.weight }
                 val totalSessions = visibleLogs.size
@@ -960,7 +960,7 @@ fun AcademicsScreen(
                                 Icon(
                                     Icons.Default.Close,
                                     contentDescription = "Close",
-                                    tint = Color.White,
+                                    tint = AppThemeColors.textPrimary,
                                     modifier = Modifier.size(17.dp)
                                 )
                             }
@@ -972,7 +972,7 @@ fun AcademicsScreen(
                                     "SWAPPED" -> "Swapped"
                                     else -> "All Classes"
                                 },
-                                color = Color.White,
+                                color = AppThemeColors.textPrimary,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 20.sp
                             )
@@ -980,7 +980,7 @@ fun AcademicsScreen(
                         Surface(
                             shape = CircleShape,
                             color = Color(0xFF151B27),
-                            border = androidx.compose.foundation.BorderStroke(0.8.dp, Color.White.copy(alpha = 0.08f))
+                            border = androidx.compose.foundation.BorderStroke(0.8.dp, AppThemeColors.borderHairline)
                         ) {
                             Text(
                                 "$totalHrs ${if (totalHrs == 1) "class" else "classes"}",
@@ -996,8 +996,8 @@ fun AcademicsScreen(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
-                        color = Color(0xFF121722),
-                        border = androidx.compose.foundation.BorderStroke(0.6.dp, Color.White.copy(alpha = 0.07f))
+                        color = AppThemeColors.surfaceCard,
+                        border = androidx.compose.foundation.BorderStroke(0.6.dp, AppThemeColors.textPrimary.copy(alpha = 0.07f))
                     ) {
                         LazyRow(
                             modifier = Modifier.padding(4.dp),
@@ -1024,7 +1024,7 @@ fun AcademicsScreen(
                                         lbl,
                                         fontSize = 12.sp,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (selected) Color.White else Color(0xFF7D8BA1),
+                                        color = if (selected) AppThemeColors.textPrimary else AppThemeColors.textMuted,
                                         modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp)
                                     )
                                 }
@@ -1042,13 +1042,13 @@ fun AcademicsScreen(
                                         .clip(CircleShape)
                                         .clickable { selectedSubjectId = null },
                                     shape = CircleShape,
-                                    color = if (allSel) AccentLavender.copy(alpha = 0.20f) else Color(0xFF121722)
+                                    color = if (allSel) AccentLavender.copy(alpha = 0.20f) else AppThemeColors.surfaceCard
                                 ) {
                                     Text(
                                         "All  ${statusLogs.sumOf { it.weight }}",
                                         fontSize = 11.5.sp,
                                         fontWeight = if (allSel) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (allSel) AccentLavender else Color(0xFF8E9BAE),
+                                        color = if (allSel) AccentLavender else AppThemeColors.textSecondary,
                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                     )
                                 }
@@ -1062,13 +1062,13 @@ fun AcademicsScreen(
                                             selectedSubjectId = if (selectedSubjectId == subId) null else subId
                                         },
                                     shape = CircleShape,
-                                    color = if (isSel) AccentLavender.copy(alpha = 0.20f) else Color(0xFF121722)
+                                    color = if (isSel) AccentLavender.copy(alpha = 0.20f) else AppThemeColors.surfaceCard
                                 ) {
                                     Text(
                                         "$shortLbl  $cnt",
                                         fontSize = 11.5.sp,
                                         fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isSel) AccentLavender else Color(0xFF8E9BAE),
+                                        color = if (isSel) AccentLavender else AppThemeColors.textSecondary,
                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                     )
                                 }
@@ -1091,7 +1091,7 @@ fun AcademicsScreen(
                                     "SWAPPED" -> "No lecture swaps recorded."
                                     else -> "No classes found."
                                 },
-                                color = Color(0xFF8E9BAE),
+                                color = AppThemeColors.textSecondary,
                                 fontSize = 13.sp
                             )
                         }
@@ -1119,13 +1119,13 @@ fun AcademicsScreen(
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
                                             letterSpacing = 0.6.sp,
-                                            color = Color(0xFF7D8BA1)
+                                            color = AppThemeColors.textMuted
                                         )
                                         Text(
                                             "$dayHours ${if (dayHours == 1) "class" else "classes"}",
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = Color(0xFF64748B)
+                                            color = AppThemeColors.textMuted
                                         )
                                     }
 
@@ -1133,8 +1133,8 @@ fun AcademicsScreen(
                                     Surface(
                                         modifier = Modifier.fillMaxWidth(),
                                         shape = RoundedCornerShape(18.dp),
-                                        color = Color(0xFF121722),
-                                        border = androidx.compose.foundation.BorderStroke(0.6.dp, Color.White.copy(alpha = 0.07f))
+                                        color = AppThemeColors.surfaceCard,
+                                        border = androidx.compose.foundation.BorderStroke(0.6.dp, AppThemeColors.textPrimary.copy(alpha = 0.07f))
                                     ) {
                                         Column {
                                             dayLogs.forEachIndexed { idx, log ->
@@ -1207,7 +1207,7 @@ fun AcademicsScreen(
                                                                 sub?.name ?: "Subject",
                                                                 fontSize = 14.sp,
                                                                 fontWeight = FontWeight.SemiBold,
-                                                                color = Color.White,
+                                                                color = AppThemeColors.textPrimary,
                                                                 maxLines = 1,
                                                                 overflow = TextOverflow.Ellipsis
                                                             )
@@ -1232,7 +1232,7 @@ fun AcademicsScreen(
                                                         Text(
                                                             if (cleanNote != null) "$slotRange  •  $cleanNote" else slotRange,
                                                             fontSize = 11.5.sp,
-                                                            color = if (isSwapped) Color(0xFFD8B4FE) else Color(0xFF7D8BA1),
+                                                            color = if (isSwapped) Color(0xFFD8B4FE) else AppThemeColors.textMuted,
                                                             maxLines = 1,
                                                             overflow = TextOverflow.Ellipsis
                                                         )
@@ -1254,7 +1254,7 @@ fun AcademicsScreen(
                                                     HorizontalDivider(
                                                         modifier = Modifier.padding(start = 29.dp),
                                                         thickness = 0.5.dp,
-                                                        color = Color.White.copy(alpha = 0.06f)
+                                                        color = AppThemeColors.textPrimary.copy(alpha = 0.06f)
                                                     )
                                                 }
                                             }
@@ -1331,23 +1331,23 @@ fun AcademicsScreen(
             .border(
                 width = 1.dp,
                 brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.05f))
+                    listOf(AppThemeColors.textPrimary.copy(alpha = 0.24f), AppThemeColors.textPrimary.copy(alpha = 0.05f))
                 ),
                 shape = RoundedCornerShape(28.dp)
             ),
         shape = RoundedCornerShape(28.dp),
-        containerColor = Color(0xDC131822),
+        containerColor = AppThemeColors.glassSurface,
             title = {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         "MU NEP 2020 Assessment Marks",
-                        color = Color.White,
+                        color = AppThemeColors.textPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp
                     )
                     Text(
                         "Theory & Practical • Auto-updates existing score",
-                        color = Color(0xFF8E9BAE),
+                        color = AppThemeColors.textSecondary,
                         fontSize = 11.sp
                     )
                 }
@@ -1370,7 +1370,7 @@ fun AcademicsScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 border = androidx.compose.foundation.BorderStroke(
                                     1.dp,
-                                    if (isSelectedLogged) Color(0xFF10B981).copy(alpha = 0.65f) else Color.White.copy(alpha = 0.2f)
+                                    if (isSelectedLogged) Color(0xFF10B981).copy(alpha = 0.65f) else AppThemeColors.textPrimary.copy(alpha = 0.2f)
                                 ),
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     containerColor = if (isSelectedLogged) Color(0xFF10B981).copy(alpha = 0.12f) else Color.Transparent
@@ -1391,19 +1391,19 @@ fun AcademicsScreen(
                                         }
                                         Text(
                                             selectedSub?.name ?: "Select Subject",
-                                            color = if (isSelectedLogged) Color(0xFFECFDF5) else Color.White,
+                                            color = if (isSelectedLogged) Color(0xFFECFDF5) else AppThemeColors.textPrimary,
                                             fontWeight = FontWeight.SemiBold,
                                             maxLines = 1
                                         )
                                     }
-                                    Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = Color.White)
+                                    Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = AppThemeColors.textPrimary)
                                 }
                             }
 
                             DropdownMenu(
                                 expanded = subMenuExpanded,
                                 onDismissRequest = { subMenuExpanded = false },
-                                modifier = Modifier.background(Color(0xFF121722))
+                                modifier = Modifier.background(AppThemeColors.surfaceCard)
                             ) {
                                 subjects.forEach { s ->
                                     val hasMarks = s.id in loggedSubjectIds
@@ -1416,7 +1416,7 @@ fun AcademicsScreen(
                                             ) {
                                                 Text(
                                                     s.name,
-                                                    color = if (hasMarks) Color(0xFF34D399) else Color.White,
+                                                    color = if (hasMarks) Color(0xFF34D399) else AppThemeColors.textPrimary,
                                                     fontWeight = if (hasMarks) FontWeight.Bold else FontWeight.Normal,
                                                     fontSize = 13.sp
                                                 )
@@ -1624,13 +1624,13 @@ fun AcademicsScreen(
                             else -> "Save"
                         },
                         fontWeight = FontWeight.Bold,
-                        color = if (isEditUnlocked && isScoreValid) Color(0xFFA5B4FC) else Color(0xFF64748B)
+                        color = if (isEditUnlocked && isScoreValid) Color(0xFFA5B4FC) else AppThemeColors.textMuted
                     )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showAddScore = false }) {
-                    Text("Cancel", color = Color(0xFF8E9BAE))
+                    Text("Cancel", color = AppThemeColors.textSecondary)
                 }
             }
         )
@@ -1670,12 +1670,12 @@ private fun ClickableStatCounterBox(
                 value,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color.White
+                color = AppThemeColors.textPrimary
             )
             Text(
                 label,
                 fontSize = 12.sp,
-                color = Color(0xFF9AA4B8)
+                color = AppThemeColors.textSecondary
             )
         }
     }

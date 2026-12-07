@@ -33,10 +33,10 @@ import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
-private val OledBg = Color(0xFF090C12)
-private val SurfaceCard = Color(0xFF121722)
-private val ElevatedPill = Color(0xFF1A2232)
-private val HairlineBorder = Color.White.copy(alpha = 0.08f)
+private val OledBg @Composable get() = AppThemeColors.bgPrimary
+private val SurfaceCard @Composable get() = AppThemeColors.surfaceCard
+private val ElevatedPill @Composable get() = AppThemeColors.surfaceElevated
+private val HairlineBorder @Composable get() = AppThemeColors.borderHairline
 private val IndigoAccent = Color(0xFF6366F1)
 private val EmeraldLab = Color(0xFF10B981)
 private val AmberWarn = Color(0xFFF59E0B)
@@ -127,8 +127,8 @@ fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier)
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column {
-                        Text("Timetable", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White, letterSpacing = (-0.5).sp)
-                        Text("${daySlots.size} classes ($dayHours hrs) • $weeklyHours hrs/week", fontSize = 13.sp, color = Color(0xFF8E9BAE))
+                        Text("Timetable", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary, letterSpacing = (-0.5).sp)
+                        Text("${daySlots.size} classes ($dayHours hrs) • $weeklyHours hrs/week", fontSize = 13.sp, color = AppThemeColors.textSecondary)
                     }
                     Surface(
                         modifier = Modifier
@@ -142,8 +142,8 @@ fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier)
                         shape = CircleShape
                     ) {
                         Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(if (showCalendarView) Icons.Outlined.ViewWeek else Icons.Outlined.CalendarMonth, null, tint = Color.White, modifier = Modifier.size(16.dp))
-                            Text(if (showCalendarView) "Weekly" else "Calendar", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                            Icon(if (showCalendarView) Icons.Outlined.ViewWeek else Icons.Outlined.CalendarMonth, null, tint = AppThemeColors.textPrimary, modifier = Modifier.size(16.dp))
+                            Text(if (showCalendarView) "Weekly" else "Calendar", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = AppThemeColors.textPrimary)
                         }
                     }
                 }
@@ -155,18 +155,18 @@ fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier)
                     Surface(Modifier.fillMaxWidth().border(0.5.dp, HairlineBorder, RoundedCornerShape(22.dp)), shape = RoundedCornerShape(22.dp), color = SurfaceCard) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(onClick = { calendarMonth = calendarMonth.minusMonths(1) }) { Icon(Icons.Default.ChevronLeft, null, tint = Color.White) }
+                                IconButton(onClick = { calendarMonth = calendarMonth.minusMonths(1) }) { Icon(Icons.Default.ChevronLeft, null, tint = AppThemeColors.textPrimary) }
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(calendarMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy")), fontWeight = FontWeight.Bold, color = Color.White)
+                                    Text(calendarMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy")), fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary)
                                     Text(calendarDate.format(DateTimeFormatter.ofPattern("EEEE, d MMM")), fontSize = 11.sp, color = Color(0xFFA5B4FC))
                                 }
-                                IconButton(onClick = { calendarMonth = calendarMonth.plusMonths(1) }) { Icon(Icons.Default.ChevronRight, null, tint = Color.White) }
+                                IconButton(onClick = { calendarMonth = calendarMonth.plusMonths(1) }) { Icon(Icons.Default.ChevronRight, null, tint = AppThemeColors.textPrimary) }
                             }
 
                             Row(Modifier.fillMaxWidth()) {
                                 listOf("S", "M", "T", "W", "T", "F", "S").forEach { d ->
                                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                                        Text(d, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF8E9BAE))
+                                        Text(d, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = AppThemeColors.textSecondary)
                                     }
                                 }
                             }
@@ -195,10 +195,10 @@ fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier)
                                                 horizontalAlignment = Alignment.CenterHorizontally,
                                                 verticalArrangement = Arrangement.Center
                                             ) {
-                                                Text("${d.dayOfMonth}", fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal, color = Color.White)
+                                                Text("${d.dayOfMonth}", fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal, color = AppThemeColors.textPrimary)
                                                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                                     slotsForDate.take(3).forEach { sl ->
-                                                        val dotCol = if (isSelected) Color.White else if (sl.weight >= 2) EmeraldLab else IndigoAccent
+                                                        val dotCol = if (isSelected) AppThemeColors.textPrimary else if (sl.weight >= 2) EmeraldLab else IndigoAccent
                                                         Box(Modifier.size(4.dp).clip(CircleShape).background(dotCol))
                                                     }
                                                 }
@@ -233,11 +233,11 @@ fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier)
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Text(label, fontSize = 13.sp, fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium, color = if (isSel) Color.White else Color(0xFF8E9BAE))
+                                    Text(label, fontSize = 13.sp, fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium, color = if (isSel) AppThemeColors.textPrimary else AppThemeColors.textSecondary)
                                     Box(
                                         Modifier.size(4.dp).clip(CircleShape).background(
                                             when {
-                                                isSel && hasClasses -> Color.White
+                                                isSel && hasClasses -> AppThemeColors.textPrimary
                                                 hasClasses -> IndigoAccent
                                                 else -> Color.Transparent
                                             }
@@ -259,14 +259,14 @@ fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier)
                             Text(
                                 if (activeWeekday == 7) "Sunday • Holiday" else "No lectures scheduled",
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = AppThemeColors.textPrimary
                             )
                             Text(
                                 if (subjects.isEmpty()) "Add your subjects first, then build your schedule."
                                 else if (activeWeekday == 7) "Enjoy your weekend!"
                                 else "Tap + below to add lectures or 2-hour labs (starts at 09:30).",
                                 fontSize = 13.sp,
-                                color = Color(0xFF8E9BAE)
+                                color = AppThemeColors.textSecondary
                             )
                         }
                     }
@@ -289,14 +289,14 @@ fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier)
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(52.dp)) {
-                                Text(slot.startTime, style = TextStyle(fontFeatureSettings = "tnum"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                                Text(slot.endTime, style = TextStyle(fontFeatureSettings = "tnum"), fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                                Text(slot.startTime, style = TextStyle(fontFeatureSettings = "tnum"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary)
+                                Text(slot.endTime, style = TextStyle(fontFeatureSettings = "tnum"), fontSize = 11.sp, color = AppThemeColors.textSecondary)
                             }
 
                             Box(Modifier.width(3.dp).height(40.dp).clip(CircleShape).background(accentCol))
 
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(subj?.name ?: "Subject", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
+                                Text(subj?.name ?: "Subject", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary, maxLines = 1)
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Surface(shape = CircleShape, color = accentCol.copy(alpha = 0.16f)) {
                                         Text(
@@ -307,7 +307,7 @@ fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier)
                                             color = accentCol
                                         )
                                     }
-                                    if (slot.roomOrLab.isNotBlank()) Text(slot.roomOrLab, fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                                    if (slot.roomOrLab.isNotBlank()) Text(slot.roomOrLab, fontSize = 12.sp, color = AppThemeColors.textSecondary)
                                     if (hasClash) Text("• Time Clash", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AmberWarn)
                                 }
                             }
@@ -318,7 +318,7 @@ fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier)
                                     slotToDelete = slot
                                 },
                                 modifier = Modifier.size(34.dp)
-                            ) { Icon(Icons.Outlined.Delete, "Delete Slot", tint = Color(0xFF8E9BAE), modifier = Modifier.size(18.dp)) }
+                            ) { Icon(Icons.Outlined.Delete, "Delete Slot", tint = AppThemeColors.textSecondary, modifier = Modifier.size(18.dp)) }
                         }
                     }
                 }
@@ -339,19 +339,19 @@ fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier)
             .border(
                 width = 1.dp,
                 brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.05f))
+                    listOf(AppThemeColors.textPrimary.copy(alpha = 0.24f), AppThemeColors.textPrimary.copy(alpha = 0.05f))
                 ),
                 shape = RoundedCornerShape(28.dp)
             ),
         shape = RoundedCornerShape(28.dp),
-        containerColor = Color(0xDC131822),
+        containerColor = AppThemeColors.glassSurface,
             onDismissRequest = { slotToDelete = null },
             icon = { Icon(Icons.Outlined.EventBusy, null, tint = CoralDel, modifier = Modifier.size(28.dp)) },
             title = { Text("Remove $kind Slot?", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Remove $subjName ($kind • ${sl.startTime} – ${sl.endTime}) from $dayLabel's weekly schedule?")
-                    Text("Your past attendance records for this subject remain completely safe.", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                    Text("Your past attendance records for this subject remain completely safe.", fontSize = 12.sp, color = AppThemeColors.textSecondary)
                 }
             },
             confirmButton = {
@@ -391,17 +391,17 @@ fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier)
             .border(
                 width = 1.dp,
                 brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.05f))
+                    listOf(AppThemeColors.textPrimary.copy(alpha = 0.24f), AppThemeColors.textPrimary.copy(alpha = 0.05f))
                 ),
                 shape = RoundedCornerShape(28.dp)
             ),
         shape = RoundedCornerShape(28.dp),
-        containerColor = Color(0xDC131822),
+        containerColor = AppThemeColors.glassSurface,
             onDismissRequest = { showAddSlot = false },
             title = {
                 Column {
                     Text("Add ${dayNames.find { it.first == selectedDay }?.second} Class")
-                    Text("Blue = Selected • Green = Added • Break: 13:30–14:00", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                    Text("Blue = Selected • Green = Added • Break: 13:30–14:00", fontSize = 11.sp, color = AppThemeColors.textSecondary)
                 }
             },
             text = {
@@ -423,14 +423,14 @@ fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier)
                                     containerColor = if (alreadyAdded) EmeraldLab.copy(alpha = 0.16f) else Color.Transparent,
                                     labelColor = if (alreadyAdded) EmeraldLab else Color.Unspecified,
                                     selectedContainerColor = if (alreadyAdded) EmeraldLab.copy(alpha = 0.32f) else IndigoAccent,
-                                    selectedLabelColor = Color.White
+                                    selectedLabelColor = AppThemeColors.textPrimary
                                 ),
                                 label = { Text(if (alreadyAdded) "✓ ${s.name}" else s.name) }
                             )
                         }
                     }
 
-                    Text("Quick Start Time", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                    Text("Quick Start Time", fontSize = 11.sp, color = AppThemeColors.textSecondary)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(quickStarts) { t ->
                             FilterChip(

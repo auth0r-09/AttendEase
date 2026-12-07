@@ -35,9 +35,9 @@ import com.foss.attendease.data.Subject
 import com.foss.attendease.data.SubjectType
 import java.util.Locale
 
-private val OledBg = Color(0xFF090C12)
-private val SurfaceCard = Color(0xFF121722)
-private val HairlineBorder = Color.White.copy(alpha = 0.08f)
+private val OledBg @Composable get() = AppThemeColors.bgPrimary
+private val SurfaceCard @Composable get() = AppThemeColors.surfaceCard
+private val HairlineBorder @Composable get() = AppThemeColors.borderHairline
 private val IndigoAccent = Color(0xFF6366F1)
 private val EmeraldSafe = Color(0xFF10B981)
 private val AmberWarn = Color(0xFFF59E0B)
@@ -92,8 +92,8 @@ fun SubjectsScreen(
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Subjects", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White, letterSpacing = (-0.5).sp)
-                    Text("$totalCredits Total Credits • $theoryCount Theory, $labCount Labs", fontSize = 13.sp, color = Color(0xFF8E9BAE))
+                    Text("Subjects", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary, letterSpacing = (-0.5).sp)
+                    Text("$totalCredits Total Credits • $theoryCount Theory, $labCount Labs", fontSize = 13.sp, color = AppThemeColors.textSecondary)
                 }
             }
 
@@ -116,7 +116,7 @@ fun SubjectsScreen(
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                                 fontSize = 12.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (selected) Color.White else Color(0xFF8E9BAE)
+                                color = if (selected) AppThemeColors.textPrimary else AppThemeColors.textSecondary
                             )
                         }
                     }
@@ -128,8 +128,8 @@ fun SubjectsScreen(
                     Surface(Modifier.fillMaxWidth().border(0.5.dp, HairlineBorder, RoundedCornerShape(22.dp)), shape = RoundedCornerShape(22.dp), color = SurfaceCard) {
                         Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(Icons.Outlined.School, null, tint = Color(0xFFA5B4FC), modifier = Modifier.size(36.dp))
-                            Text(if (analytics.isEmpty()) "No subjects added yet" else "No subjects match this filter", fontWeight = FontWeight.Bold, color = Color.White)
-                            Text("Tap + below to add a subject or load the MU Sem 6 preset from Stats.", fontSize = 13.sp, color = Color(0xFF8E9BAE))
+                            Text(if (analytics.isEmpty()) "No subjects added yet" else "No subjects match this filter", fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary)
+                            Text("Tap + below to add a subject or load the MU Sem 6 preset from Stats.", fontSize = 13.sp, color = AppThemeColors.textSecondary)
                         }
                     }
                 }
@@ -166,18 +166,18 @@ fun SubjectsScreen(
                                     style = TextStyle(fontFeatureSettings = "tnum"),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = Color.White
+                                    color = AppThemeColors.textPrimary
                                 )
                             }
 
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(item.subject.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                Text(item.subject.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     if (item.subject.code.isNotBlank()) {
                                         Text(item.subject.code, fontSize = 11.sp, color = Color(0xFFA5B4FC), fontWeight = FontWeight.SemiBold)
-                                        Text("•", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                                        Text("•", fontSize = 11.sp, color = AppThemeColors.textSecondary)
                                     }
-                                    Text("${if (item.subject.type == SubjectType.PRACTICAL) "Lab" else "Theory"} • ${item.subject.credits} Cr", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                                    Text("${if (item.subject.type == SubjectType.PRACTICAL) "Lab" else "Theory"} • ${item.subject.credits} Cr", fontSize = 12.sp, color = AppThemeColors.textSecondary)
                                 }
                                 Text(
                                     "${item.attended}/${item.totalConducted} classes • ${item.recoveryDateText ?: item.advisoryText}",
@@ -188,7 +188,7 @@ fun SubjectsScreen(
                             }
 
                             IconButton(onClick = { editingSubject = item.subject }, modifier = Modifier.size(34.dp)) {
-                                Icon(Icons.Outlined.Edit, "Edit Subject", tint = Color(0xFF8E9BAE), modifier = Modifier.size(18.dp))
+                                Icon(Icons.Outlined.Edit, "Edit Subject", tint = AppThemeColors.textSecondary, modifier = Modifier.size(18.dp))
                             }
                         }
                     }
@@ -234,19 +234,19 @@ fun SubjectsScreen(
             .border(
                 width = 1.dp,
                 brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.05f))
+                    listOf(AppThemeColors.textPrimary.copy(alpha = 0.24f), AppThemeColors.textPrimary.copy(alpha = 0.05f))
                 ),
                 shape = RoundedCornerShape(28.dp)
             ),
         shape = RoundedCornerShape(28.dp),
-        containerColor = Color(0xDC131822),
+        containerColor = AppThemeColors.glassSurface,
             onDismissRequest = { subjectToDelete = null },
             icon = { Icon(Icons.Outlined.WarningAmber, null, tint = CoralRisk, modifier = Modifier.size(28.dp)) },
             title = { Text("Delete ${sub.name}?", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("This will permanently remove ${sub.name}${if (sub.code.isNotBlank()) " (${sub.code})" else ""} along with its timetable slots and ${subStat?.totalConducted ?: 0} logged class(s).")
-                    Text("This action cannot be undone unless you have a JSON backup.", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                    Text("This action cannot be undone unless you have a JSON backup.", fontSize = 12.sp, color = AppThemeColors.textSecondary)
                 }
             },
             confirmButton = {
@@ -283,12 +283,12 @@ private fun SubjectEditorDialog(
             .border(
                 width = 1.dp,
                 brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.05f))
+                    listOf(AppThemeColors.textPrimary.copy(alpha = 0.24f), AppThemeColors.textPrimary.copy(alpha = 0.05f))
                 ),
                 shape = RoundedCornerShape(28.dp)
             ),
         shape = RoundedCornerShape(28.dp),
-        containerColor = Color(0xDC131822),
+        containerColor = AppThemeColors.glassSurface,
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {

@@ -41,10 +41,10 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val OledBg = Color(0xFF0A0D14)
-private val SurfaceCard = Color(0xFF121722)
-private val ElevatedPill = Color(0xFF1A2232)
-private val HairlineBorder = Color.White.copy(alpha = 0.08f)
+private val OledBg @Composable get() = AppThemeColors.bgPrimary
+private val SurfaceCard @Composable get() = AppThemeColors.surfaceCard
+private val ElevatedPill @Composable get() = AppThemeColors.surfaceElevated
+private val HairlineBorder @Composable get() = AppThemeColors.borderHairline
 private val IndigoAccent = Color(0xFF6366F1)
 private val EmeraldSafe = Color(0xFF10B981)
 private val CoralRisk = Color(0xFFEF4444)
@@ -172,11 +172,11 @@ fun TodayScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text("AttendEase", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("AttendEase", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary)
                     Text(
                         activeDate.format(DateTimeFormatter.ofPattern("EEEE, d MMM yyyy")),
                         fontSize = 13.sp,
-                        color = Color(0xFF8E9BAE)
+                        color = AppThemeColors.textSecondary
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -198,7 +198,7 @@ fun TodayScreen(
                         onClick = onOpenSettings,
                         modifier = Modifier.size(38.dp).clip(CircleShape).background(SurfaceCard)
                     ) {
-                        Icon(Icons.Outlined.Settings, "Settings", tint = Color(0xFF8E9BAE), modifier = Modifier.size(19.dp))
+                        Icon(Icons.Outlined.Settings, "Settings", tint = AppThemeColors.textSecondary, modifier = Modifier.size(19.dp))
                     }
                 }
             }
@@ -221,7 +221,7 @@ fun TodayScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("OVERALL ATTENDANCE", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF8E9BAE))
+                            Text("OVERALL ATTENDANCE", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = AppThemeColors.textSecondary)
                             Text(
                                 String.format(Locale.US, "%.1f%%", pct),
                                 fontSize = 34.sp,
@@ -231,7 +231,7 @@ fun TodayScreen(
                             Text(
                                 "${report.totalAttendedHrs} / ${report.totalConductedHrs} classes • ${if (isSafe) "On Track (75%+)" else "Below 75% Target"}",
                                 fontSize = 12.sp,
-                                color = Color(0xFF8E9BAE)
+                                color = AppThemeColors.textSecondary
                             )
                         }
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(64.dp)) {
@@ -316,8 +316,8 @@ fun TodayScreen(
                             Icon(Icons.Outlined.CalendarMonth, null, tint = Color(0xFFA5B4FC), modifier = Modifier.size(18.dp))
                         }
                         Column {
-                            Text("Calendar", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color.White)
-                            Text(if (showCalendar) "Hide grid" else "Edit past days", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                            Text("Calendar", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = AppThemeColors.textPrimary)
+                            Text(if (showCalendar) "Hide grid" else "Edit past days", fontSize = 11.sp, color = AppThemeColors.textSecondary)
                         }
                     }
                 }
@@ -337,8 +337,8 @@ fun TodayScreen(
                             Icon(Icons.Default.QueryStats, null, tint = Color(0xFFA5B4FC), modifier = Modifier.size(18.dp))
                         }
                         Column {
-                            Text("Planner", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color.White)
-                            Text("What if I skip?", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                            Text("Planner", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = AppThemeColors.textPrimary)
+                            Text("What if I skip?", fontSize = 11.sp, color = AppThemeColors.textSecondary)
                         }
                     }
                 }
@@ -357,22 +357,22 @@ fun TodayScreen(
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = { visibleMonth = visibleMonth.minusMonths(1) }, modifier = Modifier.size(30.dp)) {
-                                Icon(Icons.Default.ChevronLeft, "Previous Month", tint = Color(0xFF8E9BAE), modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.ChevronLeft, "Previous Month", tint = AppThemeColors.textSecondary, modifier = Modifier.size(18.dp))
                             }
                             Text(
                                 visibleMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy")),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Color.White
+                                color = AppThemeColors.textPrimary
                             )
                             IconButton(onClick = { visibleMonth = visibleMonth.plusMonths(1) }, modifier = Modifier.size(30.dp)) {
-                                Icon(Icons.Default.ChevronRight, "Next Month", tint = Color(0xFF8E9BAE), modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.ChevronRight, "Next Month", tint = AppThemeColors.textSecondary, modifier = Modifier.size(18.dp))
                             }
                         }
 
                         Row(Modifier.fillMaxWidth()) {
                             listOf("S", "M", "T", "W", "T", "F", "S").forEach { d ->
-                                Text(d, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 11.sp, color = Color(0xFF64748B))
+                                Text(d, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 11.sp, color = AppThemeColors.textMuted)
                             }
                         }
 
@@ -406,7 +406,7 @@ fun TodayScreen(
                                             }
                                             val borderStroke = when {
                                                 isSelected && heat != DayHeatStatus.NONE -> ringColor
-                                                isSelected -> Color.White.copy(alpha = 0.35f)
+                                                isSelected -> AppThemeColors.textPrimary.copy(alpha = 0.35f)
                                                 heat != DayHeatStatus.NONE -> ringColor
                                                 isToday -> IndigoAccent.copy(alpha = 0.6f)
                                                 else -> Color.Transparent
@@ -436,7 +436,7 @@ fun TodayScreen(
                                                         "$dayNum",
                                                         fontSize = 12.sp,
                                                         fontWeight = if (isSelected || heat != DayHeatStatus.NONE) FontWeight.Bold else FontWeight.Normal,
-                                                        color = if (isSelected) Color.White else Color(0xFFE2E8F0)
+                                                        color = if (isSelected) AppThemeColors.textPrimary else Color(0xFFE2E8F0)
                                                     )
                                                 }
                                             }
@@ -474,7 +474,7 @@ fun TodayScreen(
                                 Text(
                                     activeDate.format(DateTimeFormatter.ofPattern("d MMM")),
                                     fontSize = 12.sp,
-                                    color = Color(0xFF8E9BAE)
+                                    color = AppThemeColors.textSecondary
                                 )
                                 if (isHoliday && !dayHolidayNote.isNullOrBlank()) {
                                     Text(
@@ -501,7 +501,7 @@ fun TodayScreen(
                                     if (isHoliday) "✓ Holiday (Edit / Undo)" else "+ Mark Date as Holiday",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = if (isHoliday) Color.White else Color(0xFFA5B4FC),
+                                    color = if (isHoliday) AppThemeColors.textPrimary else Color(0xFFA5B4FC),
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                 )
                             }
@@ -515,8 +515,8 @@ fun TodayScreen(
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column {
-                    Text("Classes", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    Text("✓ Present • ✕ Absent • ⇄ Swap", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                    Text("Classes", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary)
+                    Text("✓ Present • ✕ Absent • ⇄ Swap", fontSize = 11.sp, color = AppThemeColors.textSecondary)
                 }
                 if (subjects.isNotEmpty()) {
                     val isCurrentlyHoliday = heatMap[activeDate.toEpochDay()] == DayHeatStatus.CANCELLED ||
@@ -575,7 +575,7 @@ fun TodayScreen(
                                 listOf(
                                     warmGold.copy(alpha = 0.45f),
                                     softLavender.copy(alpha = 0.35f),
-                                    Color.White.copy(alpha = 0.08f)
+                                    AppThemeColors.borderHairline
                                 )
                             ),
                             shape = RoundedCornerShape(24.dp)
@@ -622,7 +622,7 @@ fun TodayScreen(
                                         holidayTitle,
                                         fontSize = 19.sp,
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = Color.White
+                                        color = AppThemeColors.textPrimary
                                     )
                                     Text(
                                         "Recharge & relax — your attendance streak is safe",
@@ -641,7 +641,7 @@ fun TodayScreen(
                             Surface(
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(12.dp),
-                                color = Color.White.copy(alpha = 0.06f)
+                                color = AppThemeColors.textPrimary.copy(alpha = 0.06f)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
@@ -660,7 +660,7 @@ fun TodayScreen(
                             Surface(
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(12.dp),
-                                color = Color.White.copy(alpha = 0.06f)
+                                color = AppThemeColors.textPrimary.copy(alpha = 0.06f)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
@@ -715,10 +715,10 @@ fun TodayScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(12.dp))
-                                        .border(0.8.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+                                        .border(0.8.dp, AppThemeColors.textPrimary.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
                                         .clickable { showHolidaySlots = true },
                                     shape = RoundedCornerShape(12.dp),
-                                    color = Color.White.copy(alpha = 0.06f)
+                                    color = AppThemeColors.textPrimary.copy(alpha = 0.06f)
                                 ) {
                                     Box(
                                         modifier = Modifier.padding(vertical = 9.dp),
@@ -745,8 +745,8 @@ fun TodayScreen(
                     color = SurfaceCard
                 ) {
                     Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("No scheduled classes on this day", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-                        Text("Tap + Extra Class above to log an ad-hoc class", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                        Text("No scheduled classes on this day", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AppThemeColors.textPrimary)
+                        Text("Tap + Extra Class above to log an ad-hoc class", fontSize = 12.sp, color = AppThemeColors.textSecondary)
                     }
                 }
             }
@@ -773,7 +773,7 @@ fun TodayScreen(
                     existing?.status == AttendanceStatus.DUTY_LEAVE -> Color(0xFF38BDF8)
                     existing?.status == AttendanceStatus.ABSENT -> CoralRisk
                     existing?.status == AttendanceStatus.SUBSTITUTE -> SwapPurple
-                    existing?.status == AttendanceStatus.CANCELLED -> Color(0xFF64748B)
+                    existing?.status == AttendanceStatus.CANCELLED -> AppThemeColors.textMuted
                     else -> HairlineBorder
                 }
                 val statusColor by animateColorAsState(
@@ -816,7 +816,7 @@ fun TodayScreen(
                                         sub?.name ?: "Subject",
                                         fontSize = 16.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.White,
+                                        color = AppThemeColors.textPrimary,
                                         maxLines = 1,
                                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f, fill = false)
@@ -834,7 +834,7 @@ fun TodayScreen(
                                         )
                                     }
                                 }
-                                Text("${slot.startTime} • $displayHrs hr${if (displayHrs > 1) "s" else ""}", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                                Text("${slot.startTime} • $displayHrs hr${if (displayHrs > 1) "s" else ""}", fontSize = 12.sp, color = AppThemeColors.textSecondary)
                             }
                             if (existing != null) {
                                 val badgeText = if (swappedTargetName != null) {
@@ -904,7 +904,7 @@ fun TodayScreen(
                                 }
                                 val swapFg = when {
                                     isEvent -> Color(0xFF0B1120)
-                                    isSwapped -> Color.White
+                                    isSwapped -> AppThemeColors.textPrimary
                                     else -> Color(0xFFE9D5FF)
                                 }
                                 FilledTonalButton(
@@ -938,7 +938,7 @@ fun TodayScreen(
         // 8. SUBJECT PULSE LIST
         if (analytics.isNotEmpty()) {
             item {
-                Text("Subject Breakdown", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text("Subject Breakdown", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary)
             }
             items(analytics, key = { "min_sub_${it.subject.id}" }) { item ->
                 val accent = when {
@@ -956,8 +956,8 @@ fun TodayScreen(
                 ) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
-                            Text(item.subject.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                            Text(item.advisoryText, fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                            Text(item.subject.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            Text(item.advisoryText, fontSize = 12.sp, color = AppThemeColors.textSecondary)
                         }
                         Text(
                             String.format(Locale.US, "%.1f%%", item.percentage),
@@ -980,19 +980,19 @@ fun TodayScreen(
             .border(
                 width = 1.dp,
                 brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.05f))
+                    listOf(AppThemeColors.textPrimary.copy(alpha = 0.24f), AppThemeColors.textPrimary.copy(alpha = 0.05f))
                 ),
                 shape = RoundedCornerShape(28.dp)
             ),
         shape = RoundedCornerShape(28.dp),
-        containerColor = Color(0xDC131822),
+        containerColor = AppThemeColors.glassSurface,
             title = {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Default.SwapHoriz, null, tint = Color(0xFFD8B4FE))
-                        Text("Swap or Event", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text("Swap or Event", color = AppThemeColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     }
-                    Text("${origSub.name} • ${slot.startTime}", fontSize = 12.sp, color = Color(0xFF8E9BAE))
+                    Text("${origSub.name} • ${slot.startTime}", fontSize = 12.sp, color = AppThemeColors.textSecondary)
                 }
             },
             text = {
@@ -1099,7 +1099,7 @@ fun TodayScreen(
                             val subStat = analytics.find { it.subject.id == targetSub.id }
                             val pctText = subStat?.let { String.format(Locale.US, "%.0f%%", it.percentage) } ?: ""
                             val pctColor = when {
-                                subStat == null -> Color(0xFF8E9BAE)
+                                subStat == null -> AppThemeColors.textSecondary
                                 subStat.isBelowTarget -> CoralRisk
                                 else -> EmeraldSafe
                             }
@@ -1136,7 +1136,7 @@ fun TodayScreen(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         modifier = Modifier.weight(1f)
                                     ) {
-                                        Text(targetSub.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                                        Text(targetSub.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AppThemeColors.textPrimary)
                                         if (isSelectedSwap) {
                                             Surface(
                                                 shape = RoundedCornerShape(6.dp),
@@ -1162,7 +1162,7 @@ fun TodayScreen(
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { swapSource = null }) { Text("Cancel", color = Color(0xFF8E9BAE)) } }
+            dismissButton = { TextButton(onClick = { swapSource = null }) { Text("Cancel", color = AppThemeColors.textSecondary) } }
         )
     }
 
@@ -1241,8 +1241,8 @@ fun TodayScreen(
                                 Icon(Icons.Default.Add, null, tint = dlgPurple, modifier = Modifier.size(20.dp))
                             }
                             Column {
-                                Text("Log Extra Class", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                                Text("Ad-hoc lecture or makeup lab", color = Color(0xFF8E9BAE), fontSize = 11.sp)
+                                Text("Log Extra Class", color = AppThemeColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                Text("Ad-hoc lecture or makeup lab", color = AppThemeColors.textSecondary, fontSize = 11.sp)
                             }
                         }
                         Surface(
@@ -1263,7 +1263,7 @@ fun TodayScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             "SELECT SUBJECT",
-                            color = Color(0xFF8E9BAE),
+                            color = AppThemeColors.textSecondary,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp
@@ -1329,7 +1329,7 @@ fun TodayScreen(
                                             }
                                             Text(
                                                 s.name,
-                                                color = Color.White,
+                                                color = AppThemeColors.textPrimary,
                                                 fontSize = 12.sp,
                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                                 maxLines = 2,
@@ -1350,7 +1350,7 @@ fun TodayScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             "DURATION",
-                            color = Color(0xFF8E9BAE),
+                            color = AppThemeColors.textSecondary,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp
@@ -1383,7 +1383,7 @@ fun TodayScreen(
                                     ) {
                                         Text(
                                             lbl,
-                                            color = if (active) Color.White else Color(0xFF94A3B8),
+                                            color = if (active) AppThemeColors.textPrimary else Color(0xFF94A3B8),
                                             fontSize = 12.sp,
                                             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
                                         )
@@ -1397,7 +1397,7 @@ fun TodayScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             "CLASS TYPE",
-                            color = Color(0xFF8E9BAE),
+                            color = AppThemeColors.textSecondary,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp
@@ -1441,7 +1441,7 @@ fun TodayScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             "ATTENDANCE STATUS",
-                            color = Color(0xFF8E9BAE),
+                            color = AppThemeColors.textSecondary,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp
@@ -1502,10 +1502,10 @@ fun TodayScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column {
-                                Text("Projected Attendance", color = Color(0xFF8E9BAE), fontSize = 11.sp)
+                                Text("Projected Attendance", color = AppThemeColors.textSecondary, fontSize = 11.sp)
                                 Text(
                                     String.format(java.util.Locale.ENGLISH, "%.1f%% → %.1f%%", curPct, newPct),
-                                    color = Color.White,
+                                    color = AppThemeColors.textPrimary,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp
                                 )
@@ -1568,7 +1568,7 @@ fun TodayScreen(
                                 modifier = Modifier.padding(vertical = 13.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("Save Extra Class", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text("Save Extra Class", color = AppThemeColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                             }
                         }
                     }
@@ -1719,7 +1719,7 @@ fun TodayScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Planner", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                        Text("Planner", color = AppThemeColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 22.sp)
                         Text(
                             if (simulatedDates.isNotEmpty()) {
                                 val firstStr = simulatedDates.first().format(DateTimeFormatter.ofPattern("d MMM"))
@@ -1727,7 +1727,7 @@ fun TodayScreen(
                                 val rangeStr = if (firstStr == lastStr) firstStr else "$firstStr – $lastStr"
                                 "$rangeStr • $totalSimHours ${if (totalSimHours == 1) "class" else "classes"}"
                             } else "No classes in range",
-                            color = Color(0xFF8E9BAE),
+                            color = AppThemeColors.textSecondary,
                             fontSize = 12.sp
                         )
                     }
@@ -1771,7 +1771,7 @@ fun TodayScreen(
                                     mLabel,
                                     fontSize = 12.sp,
                                     fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (active) Color.White else Color(0xFF8E9BAE)
+                                    color = if (active) AppThemeColors.textPrimary else AppThemeColors.textSecondary
                                 )
                             }
                         }
@@ -1791,12 +1791,12 @@ fun TodayScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column {
-                                Text("Sem End", fontSize = 11.sp, color = Color(0xFF8E9BAE))
+                                Text("Sem End", fontSize = 11.sp, color = AppThemeColors.textSecondary)
                                 Text(
                                     semEndDate.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color.White
+                                    color = AppThemeColors.textPrimary
                                 )
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1805,13 +1805,13 @@ fun TodayScreen(
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         viewModel.setSemesterEndDate(semEndDate.minusWeeks(1))
                                     }.padding(horizontal = 10.dp, vertical = 6.dp)
-                                ) { Text("−1w", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White) }
+                                ) { Text("−1w", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = AppThemeColors.textPrimary) }
                                 Box(
                                     modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(ElevatedPill).clickable {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         viewModel.setSemesterEndDate(semEndDate.plusWeeks(1))
                                     }.padding(horizontal = 10.dp, vertical = 6.dp)
-                                ) { Text("+1w", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White) }
+                                ) { Text("+1w", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = AppThemeColors.textPrimary) }
                             }
                         }
                     } else {
@@ -1834,7 +1834,7 @@ fun TodayScreen(
                                             }
                                             .padding(horizontal = 10.dp, vertical = 6.dp)
                                     ) {
-                                        Text(lbl, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (sel) Color.White else Color(0xFF8E9BAE))
+                                        Text(lbl, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (sel) AppThemeColors.textPrimary else AppThemeColors.textSecondary)
                                     }
                                 }
                             }
@@ -1848,11 +1848,11 @@ fun TodayScreen(
                                         }
                                     },
                                     contentAlignment = Alignment.Center
-                                ) { Text("−", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+                                ) { Text("−", color = AppThemeColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
 
                                 Text(
                                     "$daysCount ${if (daysCount == 1) "day" else "days"}",
-                                    color = Color.White,
+                                    color = AppThemeColors.textPrimary,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp
                                 )
@@ -1865,7 +1865,7 @@ fun TodayScreen(
                                         }
                                     },
                                     contentAlignment = Alignment.Center
-                                ) { Text("+", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+                                ) { Text("+", color = AppThemeColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
                             }
                         }
                     }
@@ -1901,7 +1901,7 @@ fun TodayScreen(
                                 Column(Modifier.weight(1f).padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
                                         row.name,
-                                        color = Color.White,
+                                        color = AppThemeColors.textPrimary,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 14.sp,
                                         maxLines = 1,
@@ -1910,7 +1910,7 @@ fun TodayScreen(
                                     Text(
                                         row.statusText,
                                         fontSize = 11.sp,
-                                        color = if (row.isSafe) Color(0xFF8E9BAE) else CoralRisk,
+                                        color = if (row.isSafe) AppThemeColors.textSecondary else CoralRisk,
                                         maxLines = 1,
                                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
@@ -1997,7 +1997,7 @@ fun TodayScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             if (alreadyHoliday) "Holiday Details" else "Mark Date as Holiday",
-                            color = Color.White,
+                            color = AppThemeColors.textPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 19.sp
                         )
@@ -2018,7 +2018,7 @@ fun TodayScreen(
                         Text(
                             "Add reason (e.g. Diwali, TechFest, Medical...)",
                             fontSize = 13.sp,
-                            color = Color(0xFF64748B)
+                            color = AppThemeColors.textMuted
                         )
                     },
                     trailingIcon = {
@@ -2040,9 +2040,9 @@ fun TodayScreen(
                         focusedContainerColor = Color(0xFF1C2232),
                         unfocusedContainerColor = Color(0xFF1C2232),
                         focusedBorderColor = Color(0xFFA5B4FC),
-                        unfocusedBorderColor = Color.White.copy(alpha = 0.10f),
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
+                        unfocusedBorderColor = AppThemeColors.textPrimary.copy(alpha = 0.10f),
+                        focusedTextColor = AppThemeColors.textPrimary,
+                        unfocusedTextColor = AppThemeColors.textPrimary,
                         cursorColor = Color(0xFFA5B4FC)
                     )
                 )
@@ -2053,7 +2053,7 @@ fun TodayScreen(
                         "QUICK TAGS",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF64748B),
+                        color = AppThemeColors.textMuted,
                         letterSpacing = 0.8.sp
                     )
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2079,7 +2079,7 @@ fun TodayScreen(
                             "DURATION (FESTIVAL / EXAM BREAK)",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF64748B),
+                            color = AppThemeColors.textMuted,
                             letterSpacing = 0.8.sp
                         )
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2154,12 +2154,12 @@ fun TodayScreen(
         AlertDialog(
             onDismissRequest = { showHolidayExtraPrompt = false },
             containerColor = SurfaceCard,
-            title = { Text("Holiday Active", color = Color.White, fontWeight = FontWeight.Bold) },
+            title = { Text("Holiday Active", color = AppThemeColors.textPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 Text(
                     "This date is marked as a Holiday. Do you want to log an Extra Class while keeping regular classes marked as Holiday, or Undo Holiday first?",
                     fontSize = 13.sp,
-                    color = Color(0xFF9AA4B8)
+                    color = AppThemeColors.textSecondary
                 )
             },
             confirmButton = {
@@ -2181,7 +2181,7 @@ fun TodayScreen(
                         Text("Undo Holiday", color = CoralRisk, fontWeight = FontWeight.SemiBold)
                     }
                     TextButton(onClick = { showHolidayExtraPrompt = false }) {
-                        Text("Cancel", color = Color(0xFF8E9BAE))
+                        Text("Cancel", color = AppThemeColors.textSecondary)
                     }
                 }
             }
@@ -2196,7 +2196,7 @@ private fun StatChip(label: String, value: String, accent: Color, modifier: Modi
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(value, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = accent, maxLines = 1)
-        Text(label, fontSize = 10.sp, color = Color(0xFF8E9BAE), maxLines = 1)
+        Text(label, fontSize = 10.sp, color = AppThemeColors.textSecondary, maxLines = 1)
     }
 }
 
@@ -2210,6 +2210,6 @@ private fun LegendRing(label: String, color: Color) {
                 .background(color.copy(alpha = 0.18f))
                 .border(1.5.dp, color, CircleShape)
         )
-        Text(label, fontSize = 10.sp, color = Color(0xFF8E9BAE))
+        Text(label, fontSize = 10.sp, color = AppThemeColors.textSecondary)
     }
 }
