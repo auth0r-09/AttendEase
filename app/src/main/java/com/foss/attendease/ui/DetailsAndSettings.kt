@@ -871,6 +871,36 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                         }
                     }
 
+                    HorizontalDivider(color = CardBorder)
+                    val structureLocked by viewModel.structureLocked.collectAsState()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Lock Subjects & Timetable", color = AppThemeColors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text(
+                                "Require fingerprint/PIN before adding, editing, or deleting subjects & slots",
+                                fontSize = 12.sp,
+                                color = if (structureLocked) Color(0xFF10B981) else AppThemeColors.textSecondary
+                            )
+                        }
+                        Switch(
+                            checked = structureLocked,
+                            onCheckedChange = { wantLock ->
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                runWithDeviceAuth(
+                                    if (wantLock) "Enable Structure Lock" else "Unlock Subjects & Timetable",
+                                    "Verify fingerprint or PIN to change subject & timetable protection"
+                                ) {
+                                    viewModel.setStructureLocked(wantLock)
+                                    statusMsg = if (wantLock) "Subjects & Timetable locked" else "Subjects & Timetable unlocked"
+                                }
+                            }
+                        )
+                    }
+
                     if (lockMode > 0) {
                         HorizontalDivider(color = CardBorder)
                         if (isTempUnlocked) {

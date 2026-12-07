@@ -51,7 +51,54 @@ fun SubjectsScreen(
 ) {
     val context = LocalContext.current
     val analytics by viewModel.subjectAnalytics.collectAsState()
+    val structureLocked by viewModel.structureLocked.collectAsState()
     val haptic = LocalHapticFeedback.current
+
+    fun runWithStructureAuth(reason: String, action: () -> Unit) {
+        if (!structureLocked) {
+            viewModel.allowOneTimeStructureEdit()
+            action()
+            return
+        }
+        var cur: android.content.Context? = context
+        var host: androidx.fragment.app.FragmentActivity? = null
+        while (cur is android.content.ContextWrapper) {
+            if (cur is androidx.fragment.app.FragmentActivity) { host = cur; break }
+            cur = cur.baseContext
+        }
+        val authFlags = androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or
+            androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK or
+            androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        if (host != null && androidx.biometric.BiometricManager.from(host).canAuthenticate(authFlags) == androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS) {
+            val prompt = androidx.biometric.BiometricPrompt(
+                host,
+                androidx.core.content.ContextCompat.getMainExecutor(host),
+                object : androidx.biometric.BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: androidx.biometric.BiometricPrompt.AuthenticationResult) {
+                        viewModel.allowOneTimeStructureEdit()
+                        action()
+                    }
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                        if (errorCode != androidx.biometric.BiometricPrompt.ERROR_USER_CANCELED &&
+                            errorCode != androidx.biometric.BiometricPrompt.ERROR_NEGATIVE_BUTTON &&
+                            errorCode != androidx.biometric.BiometricPrompt.ERROR_CANCELED) {
+                            Toast.makeText(context, errString, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            )
+            prompt.authenticate(
+                androidx.biometric.BiometricPrompt.PromptInfo.Builder()
+                    .setTitle("Subjects & Timetable Locked")
+                    .setSubtitle(reason)
+                    .setAllowedAuthenticators(authFlags)
+                    .build()
+            )
+        } else {
+            viewModel.allowOneTimeStructureEdit()
+            action()
+        }
+    }
 
     var filterTab by remember { mutableIntStateOf(0) }
     var showAddDialog by remember { mutableStateOf(false) }
@@ -187,7 +234,7 @@ fun SubjectsScreen(
                                 )
                             }
 
-                            IconButton(onClick = { editingSubject = item.subject }, modifier = Modifier.size(34.dp)) {
+                            IconButton(onClick = { runWithStructureAuth("Verify fingerprint or PIN to edit subject") { editingSubject = item.subject } }, modifier = Modifier.size(34.dp)) {
                                 Icon(Icons.Outlined.Edit, "Edit Subject", tint = AppThemeColors.textSecondary, modifier = Modifier.size(18.dp))
                             }
                         }
@@ -252,8 +299,10 @@ fun SubjectsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    viewModel.deleteSubject(sub)
-                    subjectToDelete = null
+                    runWithStructureAuth("Verify fingerprint or PIN to delete ${sub.name}") {
+                        viewModel.deleteSubject(sub)
+                        subjectToDelete = null
+                    }
                 }) { Text("Delete Permanently", color = CoralRisk, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {

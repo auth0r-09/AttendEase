@@ -75,7 +75,54 @@ fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier)
     val context = LocalContext.current
     val subjects by viewModel.subjects.collectAsState()
     val allSlots by viewModel.allSlots.collectAsState()
+    val structureLocked by viewModel.structureLocked.collectAsState()
     val haptic = LocalHapticFeedback.current
+
+    fun runWithTimetableAuth(reason: String, action: () -> Unit) {
+        if (!structureLocked) {
+            viewModel.allowOneTimeStructureEdit()
+            action()
+            return
+        }
+        var cur: android.content.Context? = context
+        var host: androidx.fragment.app.FragmentActivity? = null
+        while (cur is android.content.ContextWrapper) {
+            if (cur is androidx.fragment.app.FragmentActivity) { host = cur; break }
+            cur = cur.baseContext
+        }
+        val authFlags = androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or
+            androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK or
+            androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        if (host != null && androidx.biometric.BiometricManager.from(host).canAuthenticate(authFlags) == androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS) {
+            val prompt = androidx.biometric.BiometricPrompt(
+                host,
+                androidx.core.content.ContextCompat.getMainExecutor(host),
+                object : androidx.biometric.BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: androidx.biometric.BiometricPrompt.AuthenticationResult) {
+                        viewModel.allowOneTimeStructureEdit()
+                        action()
+                    }
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                        if (errorCode != androidx.biometric.BiometricPrompt.ERROR_USER_CANCELED &&
+                            errorCode != androidx.biometric.BiometricPrompt.ERROR_NEGATIVE_BUTTON &&
+                            errorCode != androidx.biometric.BiometricPrompt.ERROR_CANCELED) {
+                            Toast.makeText(context, errString, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            )
+            prompt.authenticate(
+                androidx.biometric.BiometricPrompt.PromptInfo.Builder()
+                    .setTitle("Timetable Locked")
+                    .setSubtitle(reason)
+                    .setAllowedAuthenticators(authFlags)
+                    .build()
+            )
+        } else {
+            viewModel.allowOneTimeStructureEdit()
+            action()
+        }
+    }
 
     var selectedDay by remember { mutableIntStateOf(LocalDate.now().dayOfWeek.value.coerceIn(1, 6)) }
     var showCalendarView by remember { mutableStateOf(false) }
@@ -108,8 +155,10 @@ fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier)
                 FloatingActionButton(
                     modifier = Modifier.navigationBarsPadding().padding(bottom = 84.dp),
                     onClick = {
-                        selectedDay = activeWeekday
-                        showAddSlot = true
+                        runWithTimetableAuth("Verify fingerprint or PIN to add a class slot") {
+                            selectedDay = activeWeekday
+                            showAddSlot = true
+                        }
                     },
                     containerColor = IndigoAccent,
                     contentColor = Color.White,
@@ -357,8 +406,10 @@ fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier)
             confirmButton = {
                 TextButton(onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    viewModel.deleteSlot(sl)
-                    slotToDelete = null
+                    runWithTimetableAuth("Verify fingerprint or PIN to remove $subjName slot") {
+                        viewModel.deleteSlot(sl)
+                        slotToDelete = null
+                    }
                 }) { Text("Remove Slot", color = CoralDel, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {

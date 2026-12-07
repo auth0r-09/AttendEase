@@ -28,8 +28,13 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
     private val _lockFeedback = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     val lockFeedback: kotlinx.coroutines.flow.StateFlow<String?> = _lockFeedback
 
+    private val _structureLocked = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val structureLocked: kotlinx.coroutines.flow.StateFlow<Boolean> = _structureLocked
+    private val oneTimeStructureCredits = java.util.concurrent.atomic.AtomicInteger(0)
+
     init {
         _lockMode.value = lockPrefs.getInt("attendance_lock_mode", 0)
+        _structureLocked.value = lockPrefs.getBoolean("structure_lock_enabled", true)
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             val all = dao.getAllLogsOnce()
             val subMap = dao.getAllSubjectsOnce().associate { it.id to it.name }
@@ -48,6 +53,24 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
                 if (collides) dao.deleteLog(subLog)
             }
         }
+    }
+
+    fun setStructureLocked(locked: Boolean) {
+        _structureLocked.value = locked
+        lockPrefs.edit().putBoolean("structure_lock_enabled", locked).apply()
+    }
+
+    fun allowOneTimeStructureEdit(credits: Int = 1) {
+        oneTimeStructureCredits.set(credits)
+    }
+
+    private fun checkStructureLocked(): Boolean {
+        if (oneTimeStructureCredits.getAndUpdate { if (it > 0) it - 1 else 0 } > 0) return false
+        if (_structureLocked.value) {
+            _lockFeedback.value = "Subjects & Timetable are locked • Verify fingerprint"
+            return true
+        }
+        return false
     }
 
     fun setAttendanceLockMode(mode: Int) {
@@ -319,14 +342,20 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun deleteSubject(subject: Subject) = viewModelScope.launch { dao.deleteSubject(subject) }
+    fun deleteSubject(subject: Subject) = viewModelScope.launch {
+        if (checkStructureLocked()) return@launch
+        dao.deleteSubject(subject)
+        triggerAutoLocalBackup()
+    }
 
     fun addTimetableSlot(subjectId: Int, day: Int, start: String, end: String, room: String, weight: Int = 1) = viewModelScope.launch {
+        if (checkStructureLocked()) return@launch
         dao.insertSlot(TimetableSlot(subjectId = subjectId, dayOfWeek = day, startTime = start, endTime = end, roomOrLab = room, weight = weight))
         triggerAutoLocalBackup()
     }
 
     fun deleteSlot(slot: TimetableSlot) = viewModelScope.launch {
+        if (checkStructureLocked()) return@launch
         dao.deleteSlot(slot)
         triggerAutoLocalBackup()
     }
@@ -395,6 +424,7 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun updateSubject(subject: Subject) = viewModelScope.launch {
+        if (checkStructureLocked()) return@launch
         dao.updateSubject(subject)
         triggerAutoLocalBackup()
     }
