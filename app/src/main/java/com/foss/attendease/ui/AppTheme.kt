@@ -27,27 +27,29 @@ data class AttendEaseColors(
     val navFadeEnd: Color
 )
 
+// Ergonomic Deep Obsidian Dark Palette (Zero OLED halation, 60-30-10 balance)
 val DarkAttendEaseColors = AttendEaseColors(
     isDark = true,
-    bgPrimary = Color(0xFF090C12),
-    bgPure = Color(0xFF000000),
-    surfaceCard = Color(0xFF121722),
-    surfaceElevated = Color(0xFF1A2232),
-    borderHairline = Color.White.copy(alpha = 0.08f),
-    textPrimary = Color(0xFFF8FAFC),
-    textSecondary = Color(0xFF8E9BAE),
+    bgPrimary = Color(0xFF0B0E14),
+    bgPure = Color(0xFF080A0F),
+    surfaceCard = Color(0xFF131822),
+    surfaceElevated = Color(0xFF1B2230),
+    borderHairline = Color.White.copy(alpha = 0.09f),
+    textPrimary = Color(0xFFF1F5F9),
+    textSecondary = Color(0xFF94A3B8),
     textMuted = Color(0xFF64748B),
     accentIndigo = Color(0xFF6366F1),
     accentLavender = Color(0xFFA5B4FC),
     safeGreen = Color(0xFF10B981),
     warnAmber = Color(0xFFF59E0B),
-    dangerRed = Color(0xFFEF4444),
-    glassSurface = Color(0xDC131822),
-    glassNav = Color(0xCC131822),
-    navFadeMid = Color(0xCC090C12),
-    navFadeEnd = Color(0xF2090C12)
+    dangerRed = Color(0xFFF87171),
+    glassSurface = Color(0xE6131822),
+    glassNav = Color(0xD9131822),
+    navFadeMid = Color(0xCC0B0E14),
+    navFadeEnd = Color(0xF50B0E14)
 )
 
+// Crisp Daylight Light Palette (Warm slate-ivory canvas + pure white cards)
 val LightAttendEaseColors = AttendEaseColors(
     isDark = false,
     bgPrimary = Color(0xFFF4F6FA),

@@ -31,7 +31,7 @@ class MainActivity : FragmentActivity() {
         setContent {
             val context = LocalContext.current
             val themePrefs = remember { context.getSharedPreferences("attendease_prefs", android.content.Context.MODE_PRIVATE) }
-            var themeMode by remember { mutableIntStateOf(themePrefs.getInt("theme_mode", 2)) } // 0=System, 1=Light, 2=Dark
+            var themeMode by remember { mutableIntStateOf(themePrefs.getInt("theme_mode", 0)) } // 0=System, 1=Light, 2=Dark
             val darkTheme = when (themeMode) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
 
             LaunchedEffect(darkTheme) {
@@ -48,15 +48,32 @@ class MainActivity : FragmentActivity() {
                 }
             }
 
-            val baseScheme = when {
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-                darkTheme -> darkColorScheme()
-                else -> lightColorScheme()
-            }
             val colorScheme = if (darkTheme) {
-                baseScheme.copy(background = Color(0xFF090C12), surface = Color(0xFF121722), onSurface = Color(0xFFF8FAFC))
+                darkColorScheme(
+                    primary = Color(0xFF6366F1),
+                    onPrimary = Color.White,
+                    secondary = Color(0xFFA5B4FC),
+                    background = Color(0xFF0B0E14),
+                    surface = Color(0xFF131822),
+                    surfaceVariant = Color(0xFF1B2230),
+                    onBackground = Color(0xFFF1F5F9),
+                    onSurface = Color(0xFFF1F5F9),
+                    onSurfaceVariant = Color(0xFF94A3B8),
+                    outline = Color(0xFF2A3344)
+                )
             } else {
-                baseScheme.copy(background = Color(0xFFF4F6FA), surface = Color(0xFFFFFFFF), onSurface = Color(0xFF0F172A))
+                lightColorScheme(
+                    primary = Color(0xFF4F46E5),
+                    onPrimary = Color.White,
+                    secondary = Color(0xFF6366F1),
+                    background = Color(0xFFF4F6FA),
+                    surface = Color(0xFFFFFFFF),
+                    surfaceVariant = Color(0xFFE9EEF6),
+                    onBackground = Color(0xFF0F172A),
+                    onSurface = Color(0xFF0F172A),
+                    onSurfaceVariant = Color(0xFF475569),
+                    outline = Color(0xFFCBD5E1)
+                )
             }
             val appColors = if (darkTheme) DarkAttendEaseColors else LightAttendEaseColors
 
