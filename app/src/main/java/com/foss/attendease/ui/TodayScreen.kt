@@ -989,7 +989,7 @@ fun TodayScreen(
             title = {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Default.SwapHoriz, null, tint = Color(0xFFD8B4FE))
+                        Icon(Icons.Default.SwapHoriz, null, tint = if (AppThemeColors.isDark) Color(0xFFD8B4FE) else Color(0xFF7E22CE))
                         Text("Swap or Event", color = AppThemeColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     }
                     Text("${origSub.name} • ${slot.startTime}", fontSize = 12.sp, color = AppThemeColors.textSecondary)
@@ -1070,7 +1070,7 @@ fun TodayScreen(
                         "OR SWAP WITH ANOTHER SUBJECT",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFD8B4FE),
+                        color = if (AppThemeColors.isDark) Color(0xFFD8B4FE) else Color(0xFF7E22CE),
                         letterSpacing = 0.8.sp
                     )
                     if (!currentSwappedName.isNullOrBlank()) {
