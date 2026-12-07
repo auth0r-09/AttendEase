@@ -870,7 +870,7 @@ fun TodayScreen(
                                 modifier = Modifier.weight(1f),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (existing?.status == AttendanceStatus.PRESENT) EmeraldSafe else ElevatedPill,
-                                    contentColor = Color.White
+                                    contentColor = if (existing?.status == AttendanceStatus.PRESENT) Color.White else AppThemeColors.textPrimary
                                 )
                             ) {
                                 Text("Present", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -884,7 +884,7 @@ fun TodayScreen(
                                 modifier = Modifier.weight(1f),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (existing?.status == AttendanceStatus.ABSENT) CoralRisk else ElevatedPill,
-                                    contentColor = Color.White
+                                    contentColor = if (existing?.status == AttendanceStatus.ABSENT) Color.White else AppThemeColors.textPrimary
                                 )
                             ) {
                                 Text("Absent", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
