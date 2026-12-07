@@ -19,6 +19,28 @@ import java.time.LocalDate
 
 class AttendanceActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        when (intent.action) {
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> {
+                DailyReminderWorker.scheduleAllReminders(context, forceUpdate = true)
+                return
+            }
+            DailyReminderWorker.ACTION_EXACT_REMINDER -> {
+                val mode = intent.getStringExtra("mode") ?: "EVENING"
+                DailyReminderWorker.scheduleAllReminders(context, forceUpdate = true)
+                val prefs = context.getSharedPreferences("attendease_prefs", Context.MODE_PRIVATE)
+                if (mode == "MORNING" && !prefs.getBoolean("morning_briefing_enabled", true)) return
+                if (mode == "EVENING" && !prefs.getBoolean("evening_reminder_enabled", true)) return
+                val pending = goAsync()
+                CoroutineScope(Dispatchers.IO).launch {
+                    try {
+                        DailyReminderWorker.sendSmartNotification(context, mode)
+                    } finally {
+                        pending.finish()
+                    }
+                }
+                return
+            }
+        }
         if (intent.action == ACTION_MARK_ALL_TODAY) {
             val notifId = intent.getIntExtra("notifId", 101)
             val lockMode = context.getSharedPreferences("attendease_security", Context.MODE_PRIVATE)

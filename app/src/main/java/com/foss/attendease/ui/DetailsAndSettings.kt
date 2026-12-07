@@ -954,8 +954,10 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                                 })
                             }
                             if (morningEnabled) {
+                                val morningPresets = listOf(7 to 0, 7 to 30, 8 to 0)
+                                val isCustomMorning = morningPresets.none { it.first == mHour && it.second == mMin }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    listOf(7 to 0, 7 to 30, 8 to 0, 8 to 30).forEach { (h, m) ->
+                                    morningPresets.forEach { (h, m) ->
                                         val sel = mHour == h && mMin == m
                                         FilterChip(
                                             selected = sel,
@@ -965,12 +967,39 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                                                 mMin = m
                                                 prefs.edit().putInt("morning_hour", h).putInt("morning_minute", m).apply()
                                                 com.foss.attendease.utils.DailyReminderWorker.scheduleAllReminders(context, forceUpdate = true)
-                                                statusMsg = "Morning Briefing scheduled for ${fmt12h(h, m)}"
+                                                statusMsg = "Morning Glance set for ${fmt12h(h, m)}"
                                             },
                                             label = { Text(fmt12h(h, m), fontSize = 10.5.sp, maxLines = 1) },
                                             modifier = Modifier.weight(1f)
                                         )
                                     }
+                                    FilterChip(
+                                        selected = isCustomMorning,
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            android.app.TimePickerDialog(
+                                                context,
+                                                { _, pickedH, pickedM ->
+                                                    mHour = pickedH
+                                                    mMin = pickedM
+                                                    prefs.edit().putInt("morning_hour", pickedH).putInt("morning_minute", pickedM).apply()
+                                                    com.foss.attendease.utils.DailyReminderWorker.scheduleAllReminders(context, forceUpdate = true)
+                                                    statusMsg = "Morning Glance set for ${fmt12h(pickedH, pickedM)}"
+                                                },
+                                                mHour,
+                                                mMin,
+                                                false
+                                            ).show()
+                                        },
+                                        label = {
+                                            Text(
+                                                if (isCustomMorning) fmt12h(mHour, mMin) else "Custom",
+                                                fontSize = 10.5.sp,
+                                                maxLines = 1
+                                            )
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
                                 }
                             }
                         }
@@ -990,8 +1019,10 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                                 })
                             }
                             if (eveningEnabled) {
+                                val eveningPresets = listOf(18 to 0, 19 to 0, 20 to 0)
+                                val isCustomEvening = eveningPresets.none { it.first == eHour && it.second == eMin }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    listOf(18 to 0, 19 to 0, 20 to 0, 21 to 0).forEach { (h, m) ->
+                                    eveningPresets.forEach { (h, m) ->
                                         val sel = eHour == h && eMin == m
                                         FilterChip(
                                             selected = sel,
@@ -1001,12 +1032,39 @@ fun SettingsScreen(viewModel: AcademicViewModel, themeMode: Int, onThemeChange: 
                                                 eMin = m
                                                 prefs.edit().putInt("evening_hour", h).putInt("evening_minute", m).apply()
                                                 com.foss.attendease.utils.DailyReminderWorker.scheduleAllReminders(context, forceUpdate = true)
-                                                statusMsg = "Evening Wrap-Up scheduled for ${fmt12h(h, m)}"
+                                                statusMsg = "Evening Check-In set for ${fmt12h(h, m)}"
                                             },
                                             label = { Text(fmt12h(h, m), fontSize = 10.5.sp, maxLines = 1) },
                                             modifier = Modifier.weight(1f)
                                         )
                                     }
+                                    FilterChip(
+                                        selected = isCustomEvening,
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            android.app.TimePickerDialog(
+                                                context,
+                                                { _, pickedH, pickedM ->
+                                                    eHour = pickedH
+                                                    eMin = pickedM
+                                                    prefs.edit().putInt("evening_hour", pickedH).putInt("evening_minute", pickedM).apply()
+                                                    com.foss.attendease.utils.DailyReminderWorker.scheduleAllReminders(context, forceUpdate = true)
+                                                    statusMsg = "Evening Check-In set for ${fmt12h(pickedH, pickedM)}"
+                                                },
+                                                eHour,
+                                                eMin,
+                                                false
+                                            ).show()
+                                        },
+                                        label = {
+                                            Text(
+                                                if (isCustomEvening) fmt12h(eHour, eMin) else "Custom",
+                                                fontSize = 10.5.sp,
+                                                maxLines = 1
+                                            )
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
                                 }
                             }
                         }

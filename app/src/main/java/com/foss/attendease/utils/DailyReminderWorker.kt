@@ -1,5 +1,6 @@
 package com.foss.attendease.utils
 
+import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -7,16 +8,16 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
-import androidx.work.*
-import kotlinx.coroutines.launch
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
 import com.foss.attendease.MainActivity
+import com.foss.attendease.R
 import com.foss.attendease.data.AppDatabase
 import com.foss.attendease.data.AttendanceStatus
-import java.time.Duration
 import java.time.LocalDate
-import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.util.Locale
-import java.util.concurrent.TimeUnit
 
 class DailyReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
@@ -30,6 +31,10 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
     }
 
     companion object {
+        const val ACTION_EXACT_REMINDER = "com.foss.attendease.ACTION_EXACT_REMINDER"
+        private const val REQ_MORNING = 4101
+        private const val REQ_EVENING = 4102
+
         suspend fun sendSmartNotification(context: Context, mode: String, isPreview: Boolean = false) {
             val dao = AppDatabase.getDatabase(context).academicDao()
             val today = LocalDate.now()
@@ -54,27 +59,34 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
             if (!isPreview && (todaySlots.isEmpty() || isHoliday)) return
 
             val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val channelId = "attendease_daily_log"
+            val channelId = "attendease_daily_checkin"
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 mgr.createNotificationChannel(
                     NotificationChannel(
                         channelId,
-                        "Smart Attendance Briefings",
+                        "Daily Attendance Check-In",
                         NotificationManager.IMPORTANCE_DEFAULT
-                    )
+                    ).apply {
+                        description = "Calm morning glance and evening attendance wrap-up"
+                    }
                 )
             }
 
-            val intent = Intent(context, MainActivity::class.java)
-            val pi = PendingIntent.getActivity(context, mode.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE)
+            val openIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val openPi = PendingIntent.getActivity(
+                context,
+                mode.hashCode(),
+                openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
 
             if (mode == "MORNING") {
-                val atRiskNames = todaySlots.mapNotNull { slot ->
+                val borderlineNames = todaySlots.mapNotNull { slot ->
                     val sub = subjectMap[slot.subjectId] ?: return@mapNotNull null
                     val sLogs = allLogs.filter { it.subjectId == sub.id }
-                    val att = sLogs.filter {
-                        it.status.countsAsPresent
-                    }.sumOf { it.weight }
+                    val att = sLogs.filter { it.status.countsAsPresent }.sumOf { it.weight }
                     val cond = sLogs.filter { it.status.countsInTotal }.sumOf { it.weight }
                     val pct = if (cond > 0) (att * 100f / cond) else 100f
                     if (cond > 0 && pct < sub.targetPercentage + 2f) {
@@ -83,29 +95,29 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
                 }.distinct()
 
                 val firstSlot = todaySlots.firstOrNull()
-                val firstSub = firstSlot?.let { subjectMap[it.subjectId]?.name } ?: "Classes"
                 val title = if (todaySlots.isEmpty()) {
-                    "AttendEase Morning Briefing"
+                    "Morning Glance"
                 } else {
-                    "Today: ${todaySlots.size} ${if (todaySlots.size == 1) "class" else "classes"} • Starts ${firstSlot?.startTime}"
+                    "Today • ${todaySlots.size} ${if (todaySlots.size == 1) "class" else "classes"} (Starts ${firstSlot?.startTime})"
                 }
+                val subjectNames = todaySlots.mapNotNull { subjectMap[it.subjectId]?.name }.distinct()
                 val body = when {
-                    atRiskNames.isNotEmpty() -> "⚠️ Watch target: ${atRiskNames.joinToString(", ")}. First up: $firstSub."
-                    firstSlot != null -> "First up: $firstSub at ${firstSlot.startTime}${if (firstSlot.roomOrLab.isNotBlank()) " (${firstSlot.roomOrLab})" else ""}. All subjects safe!"
-                    else -> "No classes scheduled today. Enjoy your off-day!"
+                    todaySlots.isEmpty() -> "No classes scheduled today — enjoy your off-day."
+                    borderlineNames.isNotEmpty() -> "${subjectNames.joinToString(", ")}. Keep an eye on ${borderlineNames.joinToString(", ")}."
+                    else -> "${subjectNames.joinToString(", ")}. Everything is safely above target — have a good day."
                 }
 
                 val notif = NotificationCompat.Builder(context, channelId)
-                    .setSmallIcon(android.R.drawable.ic_menu_today)
+                    .setSmallIcon(R.mipmap.ic_launcher_round)
+                    .setColor(0xFF6366F1.toInt())
                     .setContentTitle(title)
                     .setContentText(body)
                     .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-                    .setContentIntent(pi)
+                    .setContentIntent(openPi)
                     .setAutoCancel(true)
                     .build()
                 mgr.notify(102, notif)
             } else {
-                // EVENING: Only alert if unmarked slots remain today (unless previewed)
                 val unmarkedSlots = todaySlots.filter { sl ->
                     val baseStart = sl.startTime.substringBefore(" -").trim()
                     todayLogs.none {
@@ -117,22 +129,23 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
 
                 val names = unmarkedSlots.mapNotNull { subjectMap[it.subjectId]?.name }.distinct()
                 val title = if (unmarkedSlots.isNotEmpty()) {
-                    "${unmarkedSlots.size} unmarked ${if (unmarkedSlots.size == 1) "class" else "classes"} today"
+                    "${unmarkedSlots.size} ${if (unmarkedSlots.size == 1) "class" else "classes"} left unmarked today"
                 } else {
-                    "All classes logged for today!"
+                    "All classes logged for today"
                 }
                 val body = if (names.isNotEmpty()) {
-                    "Pending: ${names.joinToString(", ")}. Tap to mark before midnight lock."
+                    "${names.joinToString(", ")} • Tap below to wrap up in one second."
                 } else {
-                    "Zero pending logs — your attendance record is completely up to date."
+                    "Zero pending logs — your attendance is completely up to date."
                 }
 
                 val builder = NotificationCompat.Builder(context, channelId)
-                    .setSmallIcon(android.R.drawable.ic_menu_today)
+                    .setSmallIcon(R.mipmap.ic_launcher_round)
+                    .setColor(0xFF6366F1.toInt())
                     .setContentTitle(title)
                     .setContentText(body)
                     .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-                    .setContentIntent(pi)
+                    .setContentIntent(openPi)
                     .setAutoCancel(true)
 
                 if (unmarkedSlots.isNotEmpty()) {
@@ -146,7 +159,8 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
                         markAllIntent,
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     )
-                    builder.addAction(0, "✓ Mark All Present", markAllPi)
+                    builder.addAction(0, "✓ Attended All", markAllPi)
+                    builder.addAction(0, "Review", openPi)
                 }
 
                 mgr.notify(101, builder.build())
@@ -155,29 +169,52 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
 
         fun scheduleAllReminders(context: Context, forceUpdate: Boolean = false) {
             val prefs = context.getSharedPreferences("attendease_prefs", Context.MODE_PRIVATE)
+            val morningEnabled = prefs.getBoolean("morning_briefing_enabled", true)
+            val eveningEnabled = prefs.getBoolean("evening_reminder_enabled", true)
             val mHour = prefs.getInt("morning_hour", 8)
             val mMin = prefs.getInt("morning_minute", 0)
             val eHour = prefs.getInt("evening_hour", 19)
             val eMin = prefs.getInt("evening_minute", 0)
-            scheduleAt(context, "MORNING", mHour, mMin, "daily_morning_briefing", forceUpdate)
-            scheduleAt(context, "EVENING", eHour, eMin, "daily_attendance_reminder", forceUpdate)
+
+            if (morningEnabled) scheduleExactAlarm(context, "MORNING", mHour, mMin, REQ_MORNING)
+            else cancelExactAlarm(context, "MORNING", REQ_MORNING)
+
+            if (eveningEnabled) scheduleExactAlarm(context, "EVENING", eHour, eMin, REQ_EVENING)
+            else cancelExactAlarm(context, "EVENING", REQ_EVENING)
         }
 
-        private fun scheduleAt(context: Context, mode: String, hour: Int, minute: Int, uniqueName: String, forceUpdate: Boolean) {
-            val now = LocalDateTime.now()
-            var target = now.withHour(hour).withMinute(minute).withSecond(0)
-            if (!now.isBefore(target)) target = target.plusDays(1)
-            val delay = Duration.between(now, target).toMinutes().coerceAtLeast(1L)
-
-            val req = PeriodicWorkRequestBuilder<DailyReminderWorker>(24, TimeUnit.HOURS)
-                .setInitialDelay(delay, TimeUnit.MINUTES)
-                .setInputData(workDataOf("mode" to mode))
-                .build()
-            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-                uniqueName,
-                if (forceUpdate) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP,
-                req
+        private fun buildAlarmPendingIntent(context: Context, mode: String, reqCode: Int): PendingIntent {
+            val intent = Intent(context, AttendanceActionReceiver::class.java).apply {
+                action = ACTION_EXACT_REMINDER
+                putExtra("mode", mode)
+            }
+            return PendingIntent.getBroadcast(
+                context,
+                reqCode,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
+        }
+
+        fun cancelExactAlarm(context: Context, mode: String, reqCode: Int) {
+            val alarmMgr = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            alarmMgr.cancel(buildAlarmPendingIntent(context, mode, reqCode))
+        }
+
+        private fun scheduleExactAlarm(context: Context, mode: String, hour: Int, minute: Int, reqCode: Int) {
+            val alarmMgr = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val now = ZonedDateTime.now(ZoneId.systemDefault())
+            var target = now.withHour(hour).withMinute(minute).withSecond(0).withNano(0)
+            if (!now.isBefore(target)) target = target.plusDays(1)
+            val triggerAtMillis = target.toInstant().toEpochMilli()
+            val pi = buildAlarmPendingIntent(context, mode, reqCode)
+
+            val canExact = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) alarmMgr.canScheduleExactAlarms() else true
+            if (canExact) {
+                alarmMgr.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pi)
+            } else {
+                alarmMgr.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pi)
+            }
         }
     }
 }
