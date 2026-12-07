@@ -904,8 +904,8 @@ fun TodayScreen(
                                 }
                                 val swapFg = when {
                                     isEvent -> Color(0xFF0B1120)
-                                    isSwapped -> AppThemeColors.textPrimary
-                                    else -> Color(0xFFE9D5FF)
+                                    isSwapped -> Color.White
+                                    else -> if (AppThemeColors.isDark) Color(0xFFE9D5FF) else Color(0xFF6B21A8)
                                 }
                                 FilledTonalButton(
                                     enabled = !isDayHoliday,
