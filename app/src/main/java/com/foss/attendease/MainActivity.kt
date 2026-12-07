@@ -83,6 +83,7 @@ class MainActivity : FragmentActivity() {
                     MainScreen(viewModel = vm, themeMode = themeMode, onThemeChange = {
                         themeMode = it
                         themePrefs.edit().putInt("theme_mode", it).apply()
+                        com.foss.attendease.widget.AttendEaseWidgetProvider.triggerRefreshBroadcast(context)
                     })
                 }
             }

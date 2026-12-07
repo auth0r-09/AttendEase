@@ -6,18 +6,20 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.view.View
 import android.widget.RemoteViews
 import com.foss.attendease.MainActivity
 import com.foss.attendease.R
 import com.foss.attendease.data.AppDatabase
-import com.foss.attendease.data.AttendanceLog
 import com.foss.attendease.data.AttendanceStatus
+import com.foss.attendease.data.SubjectType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -50,13 +52,12 @@ class AttendEaseWidgetProvider : AppWidgetProvider() {
             ACTION_QUICK_MARK -> {
                 val subjectId = intent.getIntExtra("subjectId", -1)
                 val timeSlot = intent.getStringExtra("timeSlot") ?: return
-                val weight = intent.getIntExtra("weight", 1)
                 val statusName = intent.getStringExtra("status") ?: return
                 if (subjectId == -1) return
 
                 val lockMode = context.getSharedPreferences("attendease_security", Context.MODE_PRIVATE)
                     .getInt("attendance_lock_mode", 0)
-                if (lockMode == 3) return // Respect Full Sem Freeze
+                if (lockMode == 3) return
 
                 val status = runCatching { AttendanceStatus.valueOf(statusName) }.getOrNull() ?: return
                 val pending = goAsync()
@@ -65,21 +66,15 @@ class AttendEaseWidgetProvider : AppWidgetProvider() {
                         val dao = AppDatabase.getDatabase(context).academicDao()
                         val todayEpoch = LocalDate.now().toEpochDay()
                         val baseStart = timeSlot.substringBefore(" -").trim()
-                        val existing = dao.getAllLogsOnce().filter {
-                            it.subjectId == subjectId && it.dateEpochDay == todayEpoch &&
-                                it.timeSlot.substringBefore(" -").trim() == baseStart
-                        }
-                        val keepId = existing.firstOrNull()?.id ?: 0
-                        existing.drop(1).forEach { dao.deleteLog(it) }
-                        dao.insertLog(
-                            AttendanceLog(
-                                id = keepId,
-                                subjectId = subjectId,
-                                dateEpochDay = todayEpoch,
-                                timeSlot = baseStart,
-                                status = status,
-                                weight = weight
-                            )
+                        val origSubName = dao.getAllSubjectsOnce().firstOrNull { it.id == subjectId }?.name
+                        dao.upsertSlotLogAtomic(
+                            subjectId = subjectId,
+                            dateEpochDay = todayEpoch,
+                            baseStart = baseStart,
+                            status = status,
+                            weight = 1,
+                            note = "",
+                            origSubName = origSubName
                         )
                         refreshAllWidgets(context)
                     } finally {
@@ -115,11 +110,21 @@ class AttendEaseWidgetProvider : AppWidgetProvider() {
             }
         }
 
+        private fun isWidgetDarkTheme(context: Context): Boolean {
+            val mode = context.getSharedPreferences("attendease_prefs", Context.MODE_PRIVATE).getInt("theme_mode", 0)
+            return when (mode) {
+                1 -> false
+                2 -> true
+                else -> (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+            }
+        }
+
         private suspend fun updateWidgets(context: Context, mgr: AppWidgetManager, appWidgetIds: IntArray) {
             val dao = AppDatabase.getDatabase(context).academicDao()
             val today = LocalDate.now()
             val todayEpoch = today.toEpochDay()
             val dow = today.dayOfWeek.value
+            val isDark = isWidgetDarkTheme(context)
 
             val activeSem = context.getSharedPreferences("attendease_prefs", Context.MODE_PRIVATE).getInt("selected_semester", 5)
             val subjects = dao.getAllSubjectsOnce().filter { it.semester == activeSem }
@@ -157,7 +162,17 @@ class AttendEaseWidgetProvider : AppWidgetProvider() {
                 val needLec = kotlin.math.ceil(((0.75 * overallCond - overallAtt) / 0.25) - 1e-9).toInt().coerceAtLeast(1)
                 String.format(Locale.ENGLISH, "%.1f%% (-%d)", overallPct, needLec)
             }
-            val overallBadgeColor = if (isOverallSafe) Color.parseColor("#34D399") else Color.parseColor("#F87171")
+
+            val bgRes = if (isDark) R.drawable.widget_bg_oled else R.drawable.widget_bg_light
+            val pillRes = if (isDark) R.drawable.widget_pill_purple else R.drawable.widget_pill_light
+            val primaryTextCol = if (isDark) Color.parseColor("#F1F5F9") else Color.parseColor("#0F172A")
+            val secondaryTextCol = if (isDark) Color.parseColor("#94A3B8") else Color.parseColor("#475569")
+            val overallBadgeColor = when {
+                isOverallSafe && isDark -> Color.parseColor("#10B981")
+                isOverallSafe -> Color.parseColor("#059669")
+                isDark -> Color.parseColor("#F87171")
+                else -> Color.parseColor("#DC2626")
+            }
 
             val loggedCount = (todaySlots.size - unmarkedSlots.size).coerceAtLeast(0)
             val todayProgressText = when {
@@ -184,6 +199,18 @@ class AttendEaseWidgetProvider : AppWidgetProvider() {
 
             for (appWidgetId in appWidgetIds) {
                 val views = RemoteViews(context.packageName, R.layout.widget_attendease)
+                views.setInt(R.id.widget_root, "setBackgroundResource", bgRes)
+                views.setInt(R.id.widget_tile_overall, "setBackgroundResource", pillRes)
+                views.setInt(R.id.widget_tile_today, "setBackgroundResource", pillRes)
+                views.setInt(R.id.widget_tile_active, "setBackgroundResource", pillRes)
+
+                views.setTextColor(R.id.widget_overall_label, secondaryTextCol)
+                views.setTextColor(R.id.widget_header, secondaryTextCol)
+                views.setTextColor(R.id.widget_today_progress, primaryTextCol)
+                views.setTextColor(R.id.widget_refresh_btn, secondaryTextCol)
+                views.setTextColor(R.id.widget_subject_title, primaryTextCol)
+                views.setTextColor(R.id.widget_slot_meta, secondaryTextCol)
+
                 views.setOnClickPendingIntent(R.id.widget_root, openAppIntent)
                 views.setOnClickPendingIntent(R.id.widget_refresh_btn, refreshIntent)
                 views.setTextViewText(R.id.widget_pct_badge, overallBadgeText)
@@ -196,13 +223,37 @@ class AttendEaseWidgetProvider : AppWidgetProvider() {
                     val cond = sLogs.filter { it.status.countsInTotal }.sumOf { it.weight.coerceAtLeast(1) }
                     val pct = if (cond > 0) (att * 100f / cond) else 100f
                     val pctStr = String.format(Locale.ENGLISH, "%.0f%%", pct)
+                    val targetRatio = (nextSub.targetPercentage.coerceIn(1, 99)) / 100.0
+                    val marginText = if (cond == 0) {
+                        "New"
+                    } else if (pct >= nextSub.targetPercentage) {
+                        val bunks = kotlin.math.floor(((att - targetRatio * cond) / targetRatio) + 1e-9).toInt().coerceAtLeast(0)
+                        "+$bunks safe"
+                    } else {
+                        val need = kotlin.math.ceil(((targetRatio * cond - att) / (1.0 - targetRatio)) - 1e-9).toInt().coerceAtLeast(1)
+                        "need $need"
+                    }
+
+                    val isLab = nextSub.type == SubjectType.PRACTICAL || nextSub.name.contains("Lab", ignoreCase = true)
+                    val hrs = if (isLab) 2 else nextSlot.weight
+                    val statusTag = runCatching {
+                        val rawStart = nextSlot.startTime.substringBefore("-").trim()
+                        val parts = rawStart.split(":")
+                        val sh = parts[0].trim().toIntOrNull() ?: 9
+                        val sm = parts.getOrNull(1)?.trim()?.take(2)?.toInt() ?: 0
+                        val startMin = sh * 60 + sm
+                        val endMin = startMin + hrs * 60
+                        val now = LocalTime.now()
+                        val nowMin = now.hour * 60 + now.minute
+                        if (nowMin in startMin until endMin) "LIVE • " else "NEXT • "
+                    }.getOrDefault("NEXT • ")
 
                     val slotRange = if (nextSlot.endTime.isNotBlank()) "${nextSlot.startTime}–${nextSlot.endTime}" else nextSlot.startTime
                     val roomPart = if (nextSlot.roomOrLab.isNotBlank()) " • ${nextSlot.roomOrLab}" else ""
 
                     views.setTextViewText(R.id.widget_header, "TODAY")
-                    views.setTextViewText(R.id.widget_subject_title, "NEXT: ${nextSub.name}")
-                    views.setTextViewText(R.id.widget_slot_meta, "$slotRange$roomPart • Subj $pctStr")
+                    views.setTextViewText(R.id.widget_subject_title, "$statusTag${nextSub.name}")
+                    views.setTextViewText(R.id.widget_slot_meta, "$slotRange$roomPart • $pctStr ($marginText)")
                     views.setViewVisibility(R.id.widget_action_row, View.VISIBLE)
 
                     fun markPi(status: AttendanceStatus, reqOffset: Int): PendingIntent {
