@@ -8,8 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
-import androidx.work.CoroutineWorker
-import androidx.work.WorkerParameters
 import com.foss.attendease.MainActivity
 import com.foss.attendease.R
 import com.foss.attendease.data.AppDatabase
@@ -19,17 +17,7 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.Locale
 
-class DailyReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result {
-        val mode = inputData.getString("mode") ?: "EVENING"
-        val prefs = applicationContext.getSharedPreferences("attendease_prefs", Context.MODE_PRIVATE)
-        if (mode == "MORNING" && !prefs.getBoolean("morning_briefing_enabled", true)) return Result.success()
-        if (mode == "EVENING" && !prefs.getBoolean("evening_reminder_enabled", true)) return Result.success()
-
-        sendSmartNotification(applicationContext, mode)
-        return Result.success()
-    }
-
+class DailyReminderWorker {
     companion object {
         const val ACTION_EXACT_REMINDER = "com.foss.attendease.ACTION_EXACT_REMINDER"
         private const val REQ_MORNING = 4101
@@ -168,12 +156,6 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         }
 
         fun scheduleAllReminders(context: Context, forceUpdate: Boolean = false) {
-            // Cancel legacy WorkManager periodic jobs so only exact AlarmManager runs
-            runCatching {
-                val wm = androidx.work.WorkManager.getInstance(context)
-                wm.cancelUniqueWork("daily_morning_briefing")
-                wm.cancelUniqueWork("daily_attendance_reminder")
-            }
             val prefs = context.getSharedPreferences("attendease_prefs", Context.MODE_PRIVATE)
             val morningEnabled = prefs.getBoolean("morning_briefing_enabled", true)
             val eveningEnabled = prefs.getBoolean("evening_reminder_enabled", true)

@@ -27,7 +27,7 @@ class MainActivity : FragmentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerForActivityResult(ActivityResultContracts.RequestPermission()) {}.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-        DailyReminderWorker.scheduleAllReminders(this)
+        runCatching { DailyReminderWorker.scheduleAllReminders(this) }
         setContent {
             val context = LocalContext.current
             val themePrefs = remember { context.getSharedPreferences("attendease_prefs", android.content.Context.MODE_PRIVATE) }
