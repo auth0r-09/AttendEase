@@ -345,9 +345,11 @@ fun TodayScreen(
             }
         }
 
-        // 4. COLOR-RING CALENDAR
+        // 4. CALM MINIMAL CALENDAR
         if (showCalendar) {
             item {
+                val todayDate = LocalDate.now()
+                val isCurrentMonth = visibleMonth == java.time.YearMonth.from(todayDate)
                 val isHoliday = (heatMap[activeDate.toEpochDay()] == DayHeatStatus.CANCELLED || dateLogs.any { it.status == AttendanceStatus.CANCELLED && it.note.startsWith("Holiday") })
                 Surface(
                     Modifier.fillMaxWidth().border(0.5.dp, HairlineBorder, RoundedCornerShape(20.dp)),
@@ -356,23 +358,79 @@ fun TodayScreen(
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { visibleMonth = visibleMonth.minusMonths(1) }, modifier = Modifier.size(30.dp)) {
+                            IconButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    val nextM = visibleMonth.minusMonths(1)
+                                    visibleMonth = nextM
+                                    val synced = if (nextM == java.time.YearMonth.from(todayDate)) todayDate else nextM.atDay(1)
+                                    viewModel.selectedDate.value = synced
+                                    viewModel.selectedDay.value = synced.dayOfWeek.value
+                                },
+                                modifier = Modifier.size(30.dp)
+                            ) {
                                 Icon(Icons.Default.ChevronLeft, "Previous Month", tint = AppThemeColors.textSecondary, modifier = Modifier.size(18.dp))
                             }
-                            Text(
-                                visibleMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy")),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = AppThemeColors.textPrimary
-                            )
-                            IconButton(onClick = { visibleMonth = visibleMonth.plusMonths(1) }, modifier = Modifier.size(30.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        visibleMonth = java.time.YearMonth.from(todayDate)
+                                        viewModel.selectedDate.value = todayDate
+                                        viewModel.selectedDay.value = todayDate.dayOfWeek.value
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    visibleMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy")),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = AppThemeColors.textPrimary
+                                )
+                                if (!isCurrentMonth || activeDate != todayDate) {
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = IndigoAccent.copy(alpha = 0.14f)
+                                    ) {
+                                        Text(
+                                            "Today",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = IndigoAccent,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            IconButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    val nextM = visibleMonth.plusMonths(1)
+                                    visibleMonth = nextM
+                                    val synced = if (nextM == java.time.YearMonth.from(todayDate)) todayDate else nextM.atDay(1)
+                                    viewModel.selectedDate.value = synced
+                                    viewModel.selectedDay.value = synced.dayOfWeek.value
+                                },
+                                modifier = Modifier.size(30.dp)
+                            ) {
                                 Icon(Icons.Default.ChevronRight, "Next Month", tint = AppThemeColors.textSecondary, modifier = Modifier.size(18.dp))
                             }
                         }
 
                         Row(Modifier.fillMaxWidth()) {
-                            listOf("S", "M", "T", "W", "T", "F", "S").forEach { d ->
-                                Text(d, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 11.sp, color = AppThemeColors.textMuted)
+                            listOf("S", "M", "T", "W", "T", "F", "S").forEachIndexed { colIdx, d ->
+                                val isSundayCol = colIdx == 0
+                                Text(
+                                    d,
+                                    modifier = Modifier.weight(1f),
+                                    textAlign = TextAlign.Center,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (isSundayCol) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSundayCol) CoralRisk.copy(alpha = 0.85f) else AppThemeColors.textMuted
+                                )
                             }
                         }
 
@@ -390,9 +448,10 @@ fun TodayScreen(
                                         if (dayNum in 1..daysInMonth) {
                                             val cellDate = visibleMonth.atDay(dayNum)
                                             val isSelected = cellDate == activeDate
-                                            val isToday = cellDate == LocalDate.now()
+                                            val isToday = cellDate == todayDate
+                                            val isSunday = col == 0
                                             val heat = heatMap[cellDate.toEpochDay()] ?: DayHeatStatus.NONE
-                                            val ringColor = when (heat) {
+                                            val statusTint = when (heat) {
                                                 DayHeatStatus.ALL_PRESENT -> EmeraldSafe
                                                 DayHeatStatus.PARTIAL -> AmberWarn
                                                 DayHeatStatus.ALL_ABSENT -> CoralRisk
@@ -401,15 +460,20 @@ fun TodayScreen(
                                             }
                                             val bgFill = when {
                                                 isSelected -> IndigoAccent
-                                                heat != DayHeatStatus.NONE -> ringColor.copy(alpha = 0.14f)
+                                                heat != DayHeatStatus.NONE -> statusTint.copy(alpha = 0.14f)
                                                 else -> Color.Transparent
                                             }
                                             val borderStroke = when {
-                                                isSelected && heat != DayHeatStatus.NONE -> ringColor
-                                                isSelected -> AppThemeColors.textPrimary.copy(alpha = 0.35f)
-                                                heat != DayHeatStatus.NONE -> ringColor
-                                                isToday -> IndigoAccent.copy(alpha = 0.6f)
+                                                isSelected -> IndigoAccent
+                                                isToday -> IndigoAccent.copy(alpha = 0.55f)
                                                 else -> Color.Transparent
+                                            }
+                                            val numColor = when {
+                                                isSelected -> Color.White
+                                                heat != DayHeatStatus.NONE -> statusTint
+                                                isToday -> IndigoAccent
+                                                isSunday -> CoralRisk.copy(alpha = 0.72f)
+                                                else -> AppThemeColors.textPrimary
                                             }
                                             Box(
                                                 modifier = Modifier.weight(1f).aspectRatio(1f),
@@ -418,12 +482,12 @@ fun TodayScreen(
                                                 Box(
                                                     modifier = Modifier
                                                         .size(34.dp)
-                                                        .clip(CircleShape)
+                                                        .clip(RoundedCornerShape(10.dp))
                                                         .background(bgFill)
                                                         .border(
-                                                            width = if (borderStroke != Color.Transparent) 1.75.dp else 0.dp,
+                                                            width = if (borderStroke != Color.Transparent) 1.25.dp else 0.dp,
                                                             color = borderStroke,
-                                                            shape = CircleShape
+                                                            shape = RoundedCornerShape(10.dp)
                                                         )
                                                         .clickable {
                                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -435,8 +499,8 @@ fun TodayScreen(
                                                     Text(
                                                         "$dayNum",
                                                         fontSize = 12.sp,
-                                                        fontWeight = if (isSelected || heat != DayHeatStatus.NONE) FontWeight.Bold else FontWeight.Normal,
-                                                        color = if (isSelected) AppThemeColors.textPrimary else AppThemeColors.textPrimary
+                                                        fontWeight = if (isSelected || isToday || heat != DayHeatStatus.NONE) FontWeight.SemiBold else FontWeight.Normal,
+                                                        color = numColor
                                                     )
                                                 }
                                             }
@@ -472,16 +536,17 @@ fun TodayScreen(
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f).padding(end = 8.dp)) {
                                 Text(
-                                    activeDate.format(DateTimeFormatter.ofPattern("d MMM")),
+                                    activeDate.format(DateTimeFormatter.ofPattern("EEE, d MMM")),
                                     fontSize = 12.sp,
-                                    color = AppThemeColors.textSecondary
+                                    fontWeight = FontWeight.Medium,
+                                    color = if (activeDate.dayOfWeek.value == 7) CoralRisk.copy(alpha = 0.85f) else AppThemeColors.textSecondary
                                 )
                                 if (isHoliday && !dayHolidayNote.isNullOrBlank()) {
                                     Text(
                                         dayHolidayNote,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = Color(0xFFA5B4FC),
+                                        color = IndigoAccent,
                                         maxLines = 1,
                                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
@@ -495,13 +560,13 @@ fun TodayScreen(
                                     }
                                 },
                                 shape = RoundedCornerShape(10.dp),
-                                color = if (isHoliday) Color(0xFF334155) else ElevatedPill
+                                color = if (isHoliday) IndigoAccent.copy(alpha = 0.16f) else ElevatedPill
                             ) {
                                 Text(
-                                    if (isHoliday) "✓ Holiday (Edit / Undo)" else "+ Mark Date as Holiday",
+                                    if (isHoliday) "✓ Holiday" else "+ Holiday",
                                     fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = if (isHoliday) AppThemeColors.textPrimary else Color(0xFFA5B4FC),
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = IndigoAccent,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                 )
                             }
