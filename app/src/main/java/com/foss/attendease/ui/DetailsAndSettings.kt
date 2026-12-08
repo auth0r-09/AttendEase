@@ -353,11 +353,11 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                                 }
                             }
 
-                            if (subCalDate != null) {
-                                val selLogs = subLogs.filter { it.dateEpochDay == subCalDate!!.toEpochDay() }
+                            subCalDate?.let { selDate ->
+                                val selLogs = subLogs.filter { it.dateEpochDay == selDate.toEpochDay() }
                                 Surface(shape = RoundedCornerShape(12.dp), color = ElevatedPill) {
                                     Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text(subCalDate!!.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy")), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary)
+                                        Text(selDate.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy")), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary)
                                         if (selLogs.isEmpty()) {
                                             Text("No class recorded on this date.", fontSize = 11.sp, color = AppThemeColors.textSecondary)
                                         } else {

@@ -304,7 +304,7 @@ fun AcademicsScreen(
             val subScores = allScores.filter { it.subjectId == sub.id && it.maxMarks > 0f }
             if (subScores.isEmpty()) null
             else {
-                val pct = (subScores.sumOf { it.marksObtained.toDouble() } / subScores.sumOf { it.maxMarks.toDouble() } * 100.0).toFloat()
+                val maxSum = subScores.sumOf { it.maxMarks.toDouble() }; val pct = if (maxSum <= 0.0) 0f else (subScores.sumOf { it.marksObtained.toDouble() } / maxSum * 100.0).toFloat()
                 val gp = when {
                     pct >= 80f -> 10f
                     pct >= 75f -> 9f
@@ -327,7 +327,7 @@ fun AcademicsScreen(
             val subScores = scores.filter { it.subjectId == sub.id && it.maxMarks > 0f }
             if (subScores.isEmpty()) null
             else {
-                val pct = (subScores.sumOf { it.marksObtained.toDouble() } / subScores.sumOf { it.maxMarks.toDouble() } * 100.0).toFloat()
+                val maxSum = subScores.sumOf { it.maxMarks.toDouble() }; val pct = if (maxSum <= 0.0) 0f else (subScores.sumOf { it.marksObtained.toDouble() } / maxSum * 100.0).toFloat()
                 val gp = when {
                     pct >= 80f -> 10f
                     pct >= 75f -> 9f
