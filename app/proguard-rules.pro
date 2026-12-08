@@ -20,3 +20,17 @@
 -keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
 -keepnames class kotlinx.coroutines.internal.MainDispatcherFactory {}
 -keepnames class kotlinx.coroutines.CoroutineExceptionHandler {}
+
+
+# --- AttendEase Release Hardening (Android 15/16 + R8) ---
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+-keep class com.foss.attendease.** { *; }
+-keepclassmembers enum com.foss.attendease.** { *; }
+-keep class * extends androidx.room.RoomDatabase { *; }
+-keep @androidx.room.Entity class * { *; }
+-keep @androidx.room.Dao class * { *; }
+-keep class androidx.biometric.** { *; }
+-keep class androidx.fragment.app.** { *; }
+-keep class kotlinx.coroutines.** { *; }
+-dontwarn kotlinx.coroutines.**
+-dontwarn androidx.work.**

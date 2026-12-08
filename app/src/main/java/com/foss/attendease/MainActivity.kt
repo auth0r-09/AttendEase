@@ -4,15 +4,17 @@ import android.Manifest
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
-import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.foss.attendease.ui.AcademicViewModel
 import com.foss.attendease.ui.DarkAttendEaseColors
@@ -20,31 +22,52 @@ import com.foss.attendease.ui.LightAttendEaseColors
 import com.foss.attendease.ui.LocalAppColors
 import com.foss.attendease.ui.MainScreen
 import com.foss.attendease.utils.DailyReminderWorker
+import com.foss.attendease.widget.AttendEaseWidgetProvider
 
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        val themePrefs = getSharedPreferences("attendease_prefs", MODE_PRIVATE)
+        val initialMode = runCatching { themePrefs.getInt("theme_mode", 0) }.getOrDefault(0)
+        val initialDark = initialMode != 1
+        if (initialDark) {
+            enableEdgeToEdge(
+                statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+                navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            )
+        } else {
+            enableEdgeToEdge(
+                statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+                navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+            )
+        }
         super.onCreate(savedInstanceState)
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerForActivityResult(ActivityResultContracts.RequestPermission()) {}.launch(Manifest.permission.POST_NOTIFICATIONS)
+            runCatching {
+                registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+                    .launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
         }
         runCatching { DailyReminderWorker.scheduleAllReminders(this) }
+
         setContent {
             val context = LocalContext.current
-            val themePrefs = remember { context.getSharedPreferences("attendease_prefs", android.content.Context.MODE_PRIVATE) }
-            var themeMode by remember { mutableIntStateOf(themePrefs.getInt("theme_mode", 0)) } // 0=System, 1=Light, 2=Dark
+            var themeMode by remember { mutableIntStateOf(initialMode) }
             val darkTheme = when (themeMode) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
 
-            LaunchedEffect(darkTheme) {
-                if (darkTheme) {
-                    enableEdgeToEdge(
-                        statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-                        navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-                    )
-                } else {
-                    enableEdgeToEdge(
-                        statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
-                        navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-                    )
+            SideEffect {
+                runCatching {
+                    if (darkTheme) {
+                        enableEdgeToEdge(
+                            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+                            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                        )
+                    } else {
+                        enableEdgeToEdge(
+                            statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+                            navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                        )
+                    }
                 }
             }
 
@@ -83,7 +106,7 @@ class MainActivity : FragmentActivity() {
                     MainScreen(viewModel = vm, themeMode = themeMode, onThemeChange = {
                         themeMode = it
                         themePrefs.edit().putInt("theme_mode", it).apply()
-                        com.foss.attendease.widget.AttendEaseWidgetProvider.triggerRefreshBroadcast(context)
+                        runCatching { AttendEaseWidgetProvider.triggerRefreshBroadcast(context) }
                     })
                 }
             }
