@@ -207,23 +207,34 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
             alarmMgr.cancel(buildAlarmPendingIntent(context, mode, reqCode))
         }
 
-        private fun scheduleExactAlarm(context: Context, mode: String, hour: Int, minute: Int, reqCode: Int) {
+        fun hasExactAlarmPermission(context: Context): Boolean {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
             val alarmMgr = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            val now = ZonedDateTime.now(ZoneId.systemDefault())
-            var target = now.withHour(hour).withMinute(minute).withSecond(0).withNano(0)
-            if (!now.isBefore(target)) target = target.plusDays(1)
-            val triggerAtMillis = target.toInstant().toEpochMilli()
-            val pi = buildAlarmPendingIntent(context, mode, reqCode)
+            return alarmMgr.canScheduleExactAlarms()
+        }
 
-            val showIntent = Intent(context, MainActivity::class.java)
-            val showPi = PendingIntent.getActivity(
-                context,
-                reqCode + 50,
-                showIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            val alarmClockInfo = AlarmManager.AlarmClockInfo(triggerAtMillis, showPi)
-            alarmMgr.setAlarmClock(alarmClockInfo, pi)
+        private fun scheduleExactAlarm(context: Context, mode: String, hour: Int, minute: Int, reqCode: Int) {
+            runCatching {
+                val alarmMgr = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                val now = ZonedDateTime.now(ZoneId.systemDefault())
+                var target = now.withHour(hour).withMinute(minute).withSecond(0).withNano(0)
+                if (!now.isBefore(target)) target = target.plusDays(1)
+                val triggerAtMillis = target.toInstant().toEpochMilli()
+                val pi = buildAlarmPendingIntent(context, mode, reqCode)
+
+                if (hasExactAlarmPermission(context)) {
+                    val showIntent = Intent(context, MainActivity::class.java)
+                    val showPi = PendingIntent.getActivity(
+                        context,
+                        reqCode + 50,
+                        showIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                    alarmMgr.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAtMillis, showPi), pi)
+                } else {
+                    alarmMgr.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pi)
+                }
+            }
         }
     }
 }
