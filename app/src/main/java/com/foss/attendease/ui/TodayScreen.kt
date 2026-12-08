@@ -379,7 +379,7 @@ fun TodayScreen(
                                     textAlign = TextAlign.Center,
                                     fontSize = 11.sp,
                                     fontWeight = if (isSun) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (isSun) CoralRisk.copy(alpha = 0.85f) else AppThemeColors.textMuted
+                                    color = if (isSun) CoralRisk else AppThemeColors.textMuted
                                 )
                             }
                         }
