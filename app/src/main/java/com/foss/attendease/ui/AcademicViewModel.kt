@@ -14,11 +14,12 @@ import java.io.File
 import java.time.LocalDate
 
 class AcademicViewModel(application: Application) : AndroidViewModel(application) {
+    private val dao = AppDatabase.getDatabase(application).academicDao()
+    private val prefs = application.getSharedPreferences("attendease_prefs", Context.MODE_PRIVATE)
+    private val lockPrefs = application.getSharedPreferences("attendease_security", Context.MODE_PRIVATE)
+
 
     // --- Attendance Lock State (0=Off, 1=Past Days, 2=Older than 7d, 3=Freeze All) ---
-    private val lockPrefs by lazy {
-        getApplication<android.app.Application>().getSharedPreferences("attendease_security", android.content.Context.MODE_PRIVATE)
-    }
     private val _lockMode = kotlinx.coroutines.flow.MutableStateFlow(0)
     val lockMode: kotlinx.coroutines.flow.StateFlow<Int> = _lockMode
 
@@ -134,8 +135,6 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
         return false
     }
 
-    private val dao by lazy { AppDatabase.getDatabase(application).academicDao() }
-    private val prefs by lazy { application.getSharedPreferences("attendease_prefs", Context.MODE_PRIVATE) }
 
     private val _semesterEndEpochDay = MutableStateFlow(
         prefs.getLong("semester_end_epoch_day", LocalDate.now().plusMonths(4).toEpochDay())
