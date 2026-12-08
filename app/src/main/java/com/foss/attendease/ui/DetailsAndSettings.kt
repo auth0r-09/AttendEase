@@ -260,9 +260,15 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                             }
 
                             Row(Modifier.fillMaxWidth()) {
-                                listOf("S", "M", "T", "W", "T", "F", "S").forEach { d ->
+                                listOf("S", "M", "T", "W", "T", "F", "S").forEachIndexed { colIdx, d ->
+                                    val isSun = colIdx == 0
                                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                                        Text(d, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = AppThemeColors.textSecondary)
+                                        Text(
+                                            d,
+                                            fontSize = 11.sp,
+                                            fontWeight = if (isSun) FontWeight.Bold else FontWeight.SemiBold,
+                                            color = if (isSun) Color(0xFFF87171) else AppThemeColors.textSecondary
+                                        )
                                     }
                                 }
                             }
