@@ -220,7 +220,7 @@ fun TimetableScreen(viewModel: AcademicViewModel, modifier: Modifier = Modifier)
                                             d,
                                             fontSize = 11.sp,
                                             fontWeight = if (isSun) FontWeight.Bold else FontWeight.SemiBold,
-                                            color = if (isSun) Color(0xFFF87171) else AppThemeColors.textSecondary
+                                            color = if (isSun) Color(0xFFFB7185) else AppThemeColors.textSecondary
                                         )
                                     }
                                 }
