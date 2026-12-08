@@ -134,8 +134,8 @@ class AcademicViewModel(application: Application) : AndroidViewModel(application
         return false
     }
 
-    private val dao = AppDatabase.getDatabase(application).academicDao()
-    private val prefs = application.getSharedPreferences("attendease_prefs", Context.MODE_PRIVATE)
+    private val dao by lazy { AppDatabase.getDatabase(application).academicDao() }
+    private val prefs by lazy { application.getSharedPreferences("attendease_prefs", Context.MODE_PRIVATE) }
 
     private val _semesterEndEpochDay = MutableStateFlow(
         prefs.getLong("semester_end_epoch_day", LocalDate.now().plusMonths(4).toEpochDay())
