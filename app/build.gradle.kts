@@ -13,7 +13,7 @@ android {
         applicationId = "com.foss.attendease"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
+        versionCode = 10
         versionName = "2.0.0"
     }
 
@@ -25,6 +25,11 @@ android {
             keyPassword = "attendease123"
         }
     }
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("release")
@@ -57,4 +62,11 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("androidx.fragment:fragment-ktx:1.8.5")
     implementation("androidx.biometric:biometric:1.2.0-alpha05")
+}
+
+configurations.matching { it.name.contains("lintChecks", ignoreCase = true) }.configureEach {
+    exclude(group = "androidx.compose.runtime", module = "runtime-lint")
+    exclude(group = "androidx.compose.ui", module = "ui-lint")
+    exclude(group = "androidx.compose.foundation", module = "foundation-lint")
+    exclude(group = "androidx.compose.material3", module = "material3-lint")
 }

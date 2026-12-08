@@ -34,3 +34,8 @@
 -keep class kotlinx.coroutines.** { *; }
 -dontwarn kotlinx.coroutines.**
 -dontwarn androidx.work.**
+
+# Keep SQLCipher & AndroidX SQLite bindings
+-keep class net.sqlcipher.** { *; }
+-keep class androidx.sqlite.** { *; }
+-dontwarn net.sqlcipher.**
