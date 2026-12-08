@@ -168,6 +168,12 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         }
 
         fun scheduleAllReminders(context: Context, forceUpdate: Boolean = false) {
+            // Cancel legacy WorkManager periodic jobs so only exact AlarmManager runs
+            runCatching {
+                val wm = androidx.work.WorkManager.getInstance(context)
+                wm.cancelUniqueWork("daily_morning_briefing")
+                wm.cancelUniqueWork("daily_attendance_reminder")
+            }
             val prefs = context.getSharedPreferences("attendease_prefs", Context.MODE_PRIVATE)
             val morningEnabled = prefs.getBoolean("morning_briefing_enabled", true)
             val eveningEnabled = prefs.getBoolean("evening_reminder_enabled", true)
@@ -209,12 +215,15 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
             val triggerAtMillis = target.toInstant().toEpochMilli()
             val pi = buildAlarmPendingIntent(context, mode, reqCode)
 
-            val canExact = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) alarmMgr.canScheduleExactAlarms() else true
-            if (canExact) {
-                alarmMgr.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pi)
-            } else {
-                alarmMgr.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pi)
-            }
+            val showIntent = Intent(context, MainActivity::class.java)
+            val showPi = PendingIntent.getActivity(
+                context,
+                reqCode + 50,
+                showIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val alarmClockInfo = AlarmManager.AlarmClockInfo(triggerAtMillis, showPi)
+            alarmMgr.setAlarmClock(alarmClockInfo, pi)
         }
     }
 }
