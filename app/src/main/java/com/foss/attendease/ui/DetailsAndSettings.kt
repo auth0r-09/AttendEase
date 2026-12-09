@@ -171,7 +171,7 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
     ) { pad ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(pad).background(BgDark),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 36.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
                 if (showLabTracker) {
@@ -440,7 +440,7 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
 
             if (subLogs.isNotEmpty()) {
                 item { Text("Recent activity (${subLogs.size})", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary) }
-                items(subLogs.take(12), key = { "det_log_${it.id}" }) { lg ->
+                items(subLogs, key = { "det_log_${it.id}" }) { lg ->
                     val c = when (lg.status) { AttendanceStatus.CANCELLED -> Color.Gray; AttendanceStatus.ABSENT -> RedMiss; else -> GreenOk }
                     val logDow = LocalDate.ofEpochDay(lg.dateEpochDay).dayOfWeek.value
                     val logBase = lg.timeSlot.removePrefix("Swap (").removeSuffix(")").substringBefore(" -").trim()
