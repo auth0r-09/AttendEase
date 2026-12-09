@@ -342,7 +342,7 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                                             val dStr = LocalDate.ofEpochDay(sw.dateEpochDay).format(DateTimeFormatter.ofPattern("d MMM"))
                                             val desc = when {
                                                 sw.status == AttendanceStatus.SUBSTITUTE || sw.note.startsWith("Swapped from", ignoreCase = true) ->
-                                                    "+1 Extra Class (${sw.note})"
+                                                    "Substitute (+1 • ${sw.note})"
                                                 sw.note.startsWith("Swapped with", ignoreCase = true) ->
                                                     "Slot Replaced (${sw.note})"
                                                 else -> sw.note.ifBlank { sw.status.label }
@@ -364,7 +364,7 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                                             selLogs.forEach { lg ->
                                                 val isExtraSwap = lg.status == AttendanceStatus.SUBSTITUTE || lg.note.startsWith("Swapped from", ignoreCase = true)
                                                 val tag = when {
-                                                    isExtraSwap -> "Extra Swap (+1 • ${lg.note})"
+                                                    isExtraSwap -> "Substitute (+1 • ${lg.note})"
                                                     lg.note.startsWith("Swapped with", ignoreCase = true) -> "Cancelled (${lg.note})"
                                                     else -> "${lg.status.label} (${if (item.subject.type == com.foss.attendease.data.SubjectType.PRACTICAL || item.subject.name.contains("Lab", ignoreCase = true)) "2h Lab" else "1h"})"
                                                 }
@@ -416,10 +416,12 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("Assessments & Syllabus", fontWeight = FontWeight.Bold, color = AppThemeColors.textPrimary)
                             subScores.forEach { sc ->
-                                val pct = (sc.marksObtained / sc.maxMarks) * 100f
+                                val pct = if (sc.maxMarks <= 0f) 0f else (sc.marksObtained / sc.maxMarks) * 100f
+                                val obtStr = if (sc.marksObtained % 1f == 0f) sc.marksObtained.toInt().toString() else sc.marksObtained.toString()
+                                val maxStr = if (sc.maxMarks % 1f == 0f) sc.maxMarks.toInt().toString() else sc.maxMarks.toString()
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(sc.examName, fontSize = 13.sp, color = AppThemeColors.textSecondary)
-                                    Text("${sc.marksObtained}/${sc.maxMarks} (${String.format(Locale.US, "%.0f", pct)}%)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (pct >= 40f) GreenOk else RedMiss)
+                                    Text("$obtStr/$maxStr (${String.format(Locale.US, "%.0f", pct)}%)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (pct >= 40f) GreenOk else RedMiss)
                                 }
                             }
                         }
