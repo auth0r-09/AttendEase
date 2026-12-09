@@ -467,7 +467,9 @@ fun SubjectDetailScreen(item: SubjectAnalytics, viewModel: AcademicViewModel, on
                                         }
                                     }
                                 }
-                                Text("${lg.timeSlot} • ${if (item.subject.type == com.foss.attendease.data.SubjectType.PRACTICAL || item.subject.name.contains("Lab", ignoreCase = true)) "2h Lab" else "1h"} ${if (lg.note.isNotBlank()) "• ${lg.note}" else ""}", fontSize = 11.sp, color = AppThemeColors.textSecondary)
+                                val durLabel = if (item.subject.type == com.foss.attendease.data.SubjectType.PRACTICAL || item.subject.name.contains("Lab", ignoreCase = true)) "2h Lab" else "1h"
+                                val slotPrefix = if (lg.timeSlot.equals("Extra Class", ignoreCase = true)) "" else "${lg.timeSlot} • "
+                                Text("$slotPrefix$durLabel${if (lg.note.isNotBlank()) " • ${lg.note}" else ""}", fontSize = 11.sp, color = AppThemeColors.textSecondary)
                             }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(lg.status.label, color = c, fontWeight = FontWeight.Bold, fontSize = 13.sp)

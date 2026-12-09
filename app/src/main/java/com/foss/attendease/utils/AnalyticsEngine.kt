@@ -72,7 +72,8 @@ object AnalyticsEngine {
                 val safeToSkip = floor(((attended - target * totalConducted) / target) + 1e-9).toInt().coerceAtLeast(0)
                 if (safeToSkip > 0) "You can safely miss $safeToSkip upcoming ${if (safeToSkip == 1) "class" else "classes"}"
                 else if (percentage >= 99.9f) "Perfect • 100% attendance intact"
-                else "Borderline • Attend next class"
+                else if (isBorderline) "Borderline • Attend next class"
+                else "On track • Attend next class for buffer"
             } else if (target >= 1.0) {
                 "100% target cannot be recovered after an absence"
             } else {

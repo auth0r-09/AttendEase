@@ -943,6 +943,82 @@ fun TodayScreen(
             }
         }
 
+        val extraDayLogs = dateLogs.filter { it.timeSlot.equals("Extra Class", ignoreCase = true) }
+        if (extraDayLogs.isNotEmpty()) {
+            items(extraDayLogs, key = { "today_extra_${it.id}" }) { exLog ->
+                val exSub = subjects.find { it.id == exLog.subjectId }
+                val exColor = when (exLog.status) {
+                    AttendanceStatus.CANCELLED -> Color.Gray
+                    AttendanceStatus.ABSENT -> CoralRisk
+                    else -> EmeraldSafe
+                }
+                Surface(
+                    Modifier
+                        .fillMaxWidth()
+                        .border(0.8.dp, Color(0xFF38BDF8).copy(alpha = 0.45f), RoundedCornerShape(20.dp)),
+                    shape = RoundedCornerShape(20.dp),
+                    color = SurfaceCard
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 18.dp, vertical = 14.dp).fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    exSub?.name ?: "Extra Class",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AppThemeColors.textPrimary
+                                )
+                                Surface(shape = CircleShape, color = Color(0xFF38BDF8).copy(alpha = 0.16f)) {
+                                    Text(
+                                        "★ Extra",
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF38BDF8)
+                                    )
+                                }
+                            }
+                            Text(
+                                "${exLog.note.ifBlank { "Ad-hoc session" }} • ${if (exSub?.type == com.foss.attendease.data.SubjectType.PRACTICAL || exSub?.name?.contains("Lab", ignoreCase = true) == true) "2h Lab" else "1h"}",
+                                fontSize = 12.sp,
+                                color = AppThemeColors.textSecondary
+                            )
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Surface(shape = CircleShape, color = exColor.copy(alpha = 0.16f)) {
+                                Text(
+                                    exLog.status.label,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = exColor
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    runWithAttendanceLock(activeDate, "Verify fingerprint to delete extra class") {
+                                        viewModel.deleteLog(exLog)
+                                    }
+                                },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Delete,
+                                    contentDescription = "Delete Extra Class",
+                                    tint = AppThemeColors.textSecondary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // 8. SUBJECT PULSE LIST
         if (analytics.isNotEmpty()) {
             item {
