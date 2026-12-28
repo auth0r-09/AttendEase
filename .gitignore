@@ -12,3 +12,4 @@
 *.keystore
 *.apk
 *.aab
+keystore.properties
