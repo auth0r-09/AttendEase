@@ -50,3 +50,4 @@ flowchart LR
     UI[Jetpack Compose UI] --> VM[ViewModel & StateFlow]
     VM --> Repo[Repository Layer]
     Repo --> DB[(Room SQLite DB)]
+[![Android CI](https://github.com/auth0r-09/AttendEase/actions/workflows/android-ci.yml/badge.svg)](https://github.com/auth0r-09/AttendEase/actions/workflows/android-ci.yml)
